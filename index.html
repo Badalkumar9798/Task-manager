@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TaskFlow — Complete Full-Stack App</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════
+   GLOBAL VARIABLES & RESET
+═══════════════════════════════════════════════════════ */
+:root {
+  --bg:#0a0a0f; --bg2:#111118; --bg3:#18181f; --bg4:#1e1e28;
+  --border:#2a2a38; --border2:#3a3a50;
+  --text:#e8e8f0; --text2:#9090a8; --text3:#5a5a72;
+  --accent:#7c6dfa; --accent2:#a594fb; --accent-glow:rgba(124,109,250,.15);
+  --green:#22d3a0; --green-bg:rgba(34,211,160,.1);
+  --yellow:#f5c542; --yellow-bg:rgba(245,197,66,.1);
+  --red:#f56565; --red-bg:rgba(245,101,101,.1);
+  --blue:#60a5fa; --blue-bg:rgba(96,165,250,.1);
+  --orange:#fb923c;
+  --sidebar-w:240px; --radius:12px; --radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+}
+[data-theme="light"] {
+  --bg:#f4f4f8; --bg2:#ffffff; --bg3:#ececf4; --bg4:#e4e4ef;
+  --border:#dcdce8; --border2:#c8c8dc;
+  --text:#14141e; --text2:#5a5a72; --text3:#9090a8;
+  --accent:#6c5ce7; --accent2:#8b7ff0; --accent-glow:rgba(108,92,231,.12);
+  --shadow:0 4px 24px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;}
+#root{height:100%;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+button{cursor:pointer;font-family:'DM Sans',sans-serif;}
+input,textarea,select{font-family:'DM Sans',sans-serif;}
+
+/* ═══════════════════════════════════════════════════════
+   TOP NAV (mode switcher)
+═══════════════════════════════════════════════════════ */
+.top-nav{position:fixed;top:0;left:0;right:0;height:52px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:8px;z-index:1000;box-shadow:var(--shadow);}
+.top-nav-logo{display:flex;align-items:center;gap:8px;margin-right:12px;}
+.top-nav-logo-icon{width:30px;height:30px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.top-nav-logo-text{font-size:16px;font-weight:700;letter-spacing:-.4px;}
+.top-nav-logo-text span{color:var(--accent);}
+.top-nav-tabs{display:flex;gap:3px;flex:1;overflow-x:auto;}
+.top-nav-tab{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;color:var(--text2);background:none;border:none;transition:all .15s;white-space:nowrap;cursor:pointer;}
+.top-nav-tab:hover{background:var(--bg3);color:var(--text);}
+.top-nav-tab.active{background:var(--accent-glow);color:var(--accent);}
+.top-nav-tab .tab-icon{font-size:15px;}
+.top-nav-right{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.icon-btn{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text2);transition:all .15s;cursor:pointer;}
+.icon-btn:hover{background:var(--bg4);color:var(--text);}
+
+/* ═══════════════════════════════════════════════════════
+   PAGE WRAPPER
+═══════════════════════════════════════════════════════ */
+.page{display:none;height:100vh;padding-top:52px;}
+.page.active{display:flex;flex-direction:column;}
+
+/* ═══════════════════════════════════════════════════════
+   CODE VIEWER
+═══════════════════════════════════════════════════════ */
+.code-layout{display:flex;height:100%;overflow:hidden;}
+.file-tree{width:220px;background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;padding:12px 8px;}
+.file-tree-title{font-size:10px;font-weight:700;letter-spacing:1.2px;color:var(--text3);text-transform:uppercase;padding:4px 10px 10px;}
+.file-folder{margin-bottom:4px;}
+.file-folder-name{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;border-radius:6px;transition:background .15s;}
+.file-folder-name:hover{background:var(--bg3);}
+.file-folder-children{padding-left:12px;}
+.file-item{display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:12px;color:var(--text2);cursor:pointer;border-radius:6px;transition:all .15s;border-left:2px solid transparent;}
+.file-item:hover{background:var(--bg3);color:var(--text);}
+.file-item.active{background:var(--accent-glow);color:var(--accent);border-left-color:var(--accent);}
+.file-icon{font-size:13px;flex-shrink:0;}
+.code-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.code-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.code-filepath{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);}
+.code-filepath span{color:var(--text);}
+.code-copy-btn{margin-left:auto;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;}
+.code-copy-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.code-download-btn{background:var(--green-bg);border:1px solid rgba(34,211,160,.3);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:500;color:var(--green);cursor:pointer;transition:all .15s;}
+.code-download-btn:hover{background:var(--green);color:#fff;}
+.code-body{flex:1;overflow:auto;padding:0;}
+pre{margin:0;padding:24px;font-family:'DM Mono',monospace;font-size:13px;line-height:1.7;color:var(--text);min-height:100%;white-space:pre-wrap;word-break:break-word;}
+.line-nums{display:inline-block;color:var(--text3);width:36px;text-align:right;margin-right:16px;user-select:none;font-size:12px;}
+
+/* Syntax highlight */
+.kw{color:#c792ea;} .fn{color:#82aaff;} .str{color:#c3e88d;} .cm{color:#546e7a;font-style:italic;} .num{color:#f78c6c;} .op{color:#89ddff;} .cls{color:#ffcb6b;}
+
+/* ═══════════════════════════════════════════════════════
+   README VIEWER
+═══════════════════════════════════════════════════════ */
+.readme-page{flex:1;overflow-y:auto;padding:32px 40px;max-width:860px;margin:0 auto;width:100%;}
+.readme-page h1{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:8px;color:var(--text);}
+.readme-page h2{font-size:18px;font-weight:700;margin:28px 0 10px;color:var(--text);border-bottom:1px solid var(--border);padding-bottom:8px;}
+.readme-page h3{font-size:15px;font-weight:600;margin:18px 0 8px;color:var(--text2);}
+.readme-page p{color:var(--text2);margin-bottom:12px;font-size:14px;}
+.readme-page ul,.readme-page ol{padding-left:20px;margin-bottom:12px;}
+.readme-page li{color:var(--text2);font-size:14px;margin-bottom:4px;}
+.readme-page code{font-family:'DM Mono',monospace;font-size:12px;background:var(--bg3);padding:2px 6px;border-radius:4px;color:var(--accent2);}
+.readme-page pre{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;overflow-x:auto;margin-bottom:14px;}
+.readme-page pre code{background:none;padding:0;color:var(--text);}
+.readme-page table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px;}
+.readme-page th{background:var(--bg3);padding:8px 12px;text-align:left;font-weight:600;color:var(--text);border:1px solid var(--border);}
+.readme-page td{padding:8px 12px;color:var(--text2);border:1px solid var(--border);}
+.readme-page tr:nth-child(even) td{background:var(--bg2);}
+.readme-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:600;margin:2px;}
+.badge-green{background:var(--green-bg);color:var(--green);}
+.badge-blue{background:var(--blue-bg);color:var(--blue);}
+.badge-purple{background:var(--accent-glow);color:var(--accent);}
+
+/* ═══════════════════════════════════════════════════════
+   APP EMBED (full task manager app)
+═══════════════════════════════════════════════════════ */
+.app-layout{display:flex;height:100%;overflow:hidden;}
+.sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:transform .3s;z-index:20;}
+.sidebar-header{padding:20px 20px 16px;border-bottom:1px solid var(--border);}
+.sidebar-logo{display:flex;align-items:center;gap:10px;}
+.sidebar-logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.sidebar-logo-text{font-size:18px;font-weight:700;letter-spacing:-.5px;}
+.sidebar-logo-text span{color:var(--accent);}
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+.nav-section-label{font-size:11px;font-weight:600;letter-spacing:1.2px;color:var(--text3);text-transform:uppercase;padding:0 8px;margin-bottom:6px;margin-top:12px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:14px;font-weight:500;transition:all .15s;position:relative;}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:var(--accent-glow);color:var(--accent);}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);height:20px;width:3px;background:var(--accent);border-radius:0 2px 2px 0;}
+.nav-icon{font-size:17px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;min-width:20px;text-align:center;}
+.sidebar-footer{padding:16px 12px;border-top:1px solid var(--border);}
+.user-info{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;}
+.user-info:hover{background:var(--bg3);}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;}
+.user-name{font-size:13px;font-weight:600;color:var(--text);}
+.user-role{font-size:11px;color:var(--text3);}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;gap:16px;flex-shrink:0;}
+.topbar-title{font-size:18px;font-weight:700;letter-spacing:-.3px;flex:1;}
+.topbar-actions{display:flex;align-items:center;gap:10px;}
+.page-content{padding:24px;flex:1;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;align-items:center;gap:14px;transition:border-color .2s;}
+.stat-card:hover{border-color:var(--border2);}
+.stat-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.stat-num{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1;}
+.stat-label{font-size:12px;color:var(--text2);margin-top:3px;}
+.controls-bar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.search-box{flex:1;min-width:180px;position:relative;}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text3);}
+.search-input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px 8px 32px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s;}
+.search-input:focus{border-color:var(--accent);}
+.filter-tabs{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+.filter-tab{padding:7px 12px;font-size:12px;font-weight:500;color:var(--text2);background:none;border:none;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.filter-tab.active{background:var(--accent);color:#fff;}
+.sort-select{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;color:var(--text);font-size:12px;outline:none;cursor:pointer;}
+.view-toggle{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+.view-btn{padding:7px 10px;font-size:14px;background:none;border:none;color:var(--text2);cursor:pointer;transition:all .15s;}
+.view-btn.active{background:var(--accent);color:#fff;}
+.add-task-btn{display:flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:600;transition:all .2s;white-space:nowrap;}
+.add-task-btn:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 14px rgba(124,109,250,.35);}
+.tasks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.task-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.task-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:var(--shadow);}
+.task-card.done{opacity:.6;}
+.task-card-accent{position:absolute;top:0;left:0;right:0;height:3px;}
+.task-card-header{display:flex;align-items:flex-start;gap:9px;margin-bottom:8px;}
+.task-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;transition:all .2s;cursor:pointer;}
+.task-check.checked{background:var(--green);border-color:var(--green);}
+.task-title{font-size:14px;font-weight:600;line-height:1.4;flex:1;}
+.task-title.done-text{text-decoration:line-through;color:var(--text2);}
+.task-desc{font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.task-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:10px;}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-priority-high{background:var(--red-bg);color:var(--red);}
+.badge-priority-medium{background:var(--yellow-bg);color:var(--yellow);}
+.badge-priority-low{background:var(--green-bg);color:var(--green);}
+.badge-tag{background:var(--bg4);color:var(--text2);}
+.badge-due{background:var(--blue-bg);color:var(--blue);font-size:11px;}
+.badge-due.overdue{background:var(--red-bg);color:var(--red);}
+.task-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.task-actions{display:flex;gap:4px;opacity:0;transition:opacity .2s;}
+.task-card:hover .task-actions{opacity:1;}
+.task-action-btn{background:var(--bg3);border:1px solid var(--border);border-radius:5px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text2);transition:all .15s;}
+.task-action-btn:hover{background:var(--bg4);color:var(--text);}
+.task-action-btn.delete:hover{background:var(--red-bg);color:var(--red);border-color:rgba(245,101,101,.3);}
+.task-status-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;}
+.status-todo{background:var(--bg4);color:var(--text2);}
+.status-inprogress{background:var(--blue-bg);color:var(--blue);}
+.status-done{background:var(--green-bg);color:var(--green);}
+.tasks-table{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.table-header{display:grid;grid-template-columns:30px 1fr 90px 85px 110px 90px 70px;background:var(--bg3);border-bottom:1px solid var(--border);padding:0 14px;}
+.th{padding:9px 6px;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;}
+.table-row{display:grid;grid-template-columns:30px 1fr 90px 85px 110px 90px 70px;padding:0 14px;border-bottom:1px solid var(--border);align-items:center;transition:background .15s;cursor:pointer;}
+.table-row:last-child{border-bottom:none;}
+.table-row:hover{background:var(--bg3);}
+.td{padding:10px 6px;font-size:12px;}
+.td-title{font-weight:500;}
+.td-actions{display:flex;gap:3px;justify-content:flex-end;}
+.kanban-board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start;}
+.kanban-col{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.kanban-col-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.kanban-col-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;}
+.kanban-col-dot{width:7px;height:7px;border-radius:50%;}
+.kanban-col-count{font-size:11px;background:var(--bg4);color:var(--text2);padding:2px 7px;border-radius:20px;}
+.kanban-cards{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:80px;}
+.kanban-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;cursor:pointer;transition:all .2s;}
+.kanban-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.kanban-card-title{font-size:13px;font-weight:600;margin-bottom:5px;}
+.kanban-card-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.kanban-empty{text-align:center;padding:20px;color:var(--text3);font-size:12px;}
+.drag-over{border-color:var(--accent)!important;background:var(--accent-glow)!important;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;animation:fadeIn .2s;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:18px;width:520px;max-width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .2s;box-shadow:var(--shadow);}
+.modal-header{padding:20px 22px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-size:17px;font-weight:700;}
+.modal-close{background:var(--bg3);border:1px solid var(--border);border-radius:7px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text2);cursor:pointer;}
+.modal-close:hover{background:var(--bg4);}
+.modal-body{padding:20px 22px;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+.form-group{margin-bottom:16px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:5px;letter-spacing:.3px;}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--accent);}
+.form-select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-size:13px;outline:none;cursor:pointer;appearance:none;}
+.form-select:focus{border-color:var(--accent);}
+.form-textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-size:13px;outline:none;resize:vertical;min-height:72px;}
+.form-textarea:focus{border-color:var(--accent);}
+.btn-primary{background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 20px;font-size:13px;font-weight:600;transition:all .2s;cursor:pointer;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:500;cursor:pointer;}
+.btn-secondary:hover{background:var(--bg4);}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(245,101,101,.2);border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:500;cursor:pointer;}
+.tags-input{display:flex;flex-wrap:wrap;gap:5px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 9px;cursor:text;}
+.tags-input:focus-within{border-color:var(--accent);}
+.tag-chip{display:inline-flex;align-items:center;gap:3px;background:var(--accent-glow);border:1px solid rgba(124,109,250,.3);color:var(--accent);padding:2px 7px;border-radius:20px;font-size:11px;font-weight:500;}
+.tag-chip-remove{cursor:pointer;opacity:.7;}
+.tags-raw-input{background:none;border:none;outline:none;color:var(--text);font-size:12px;min-width:70px;flex:1;}
+.color-picker-row{display:flex;gap:7px;flex-wrap:wrap;}
+.color-dot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;}
+.color-dot.selected{border-color:var(--text);transform:scale(1.15);}
+.profile-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:18px;}
+.profile-avatar-lg{width:70px;height:70px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;margin-bottom:14px;}
+.profile-name{font-size:20px;font-weight:700;margin-bottom:4px;}
+.profile-email{font-size:13px;color:var(--text2);}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;}
+.profile-stat{background:var(--bg3);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.profile-stat-num{font-size:20px;font-weight:700;color:var(--accent);}
+.profile-stat-label{font-size:11px;color:var(--text2);margin-top:2px;}
+.activity-list{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.activity-item{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .15s;}
+.activity-item:last-child{border-bottom:none;}
+.activity-item:hover{background:var(--bg3);}
+.activity-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px;}
+.activity-text{font-size:12px;color:var(--text2);}
+.activity-text strong{color:var(--text);font-weight:600;}
+.activity-time{font-size:10px;color:var(--text3);margin-top:2px;font-family:'DM Mono',monospace;}
+.empty-state{text-align:center;padding:50px 20px;}
+.empty-icon{font-size:42px;margin-bottom:14px;opacity:.4;}
+.empty-title{font-size:17px;font-weight:600;margin-bottom:5px;}
+.empty-sub{font-size:13px;color:var(--text2);}
+.progress-bar{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:7px;}
+.progress-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s;}
+.auth-wrap{min-height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden;}
+.auth-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.auth-orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.15;}
+.auth-orb1{width:500px;height:500px;background:var(--accent);top:-150px;right:-150px;}
+.auth-orb2{width:350px;height:350px;background:#22d3a0;bottom:-80px;left:-80px;}
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:38px 34px;width:400px;max-width:95%;position:relative;z-index:1;box-shadow:var(--shadow);}
+.auth-logo{display:flex;align-items:center;gap:9px;margin-bottom:28px;}
+.auth-logo-icon{width:36px;height:36px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.auth-logo-text{font-size:20px;font-weight:700;letter-spacing:-.4px;}
+.auth-logo-text span{color:var(--accent);}
+.auth-title{font-size:22px;font-weight:700;letter-spacing:-.4px;margin-bottom:5px;}
+.auth-sub{color:var(--text2);font-size:13px;margin-bottom:24px;}
+.error-msg{background:var(--red-bg);border:1px solid rgba(245,101,101,.3);color:var(--red);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;margin-bottom:14px;}
+.auth-switch{text-align:center;margin-top:18px;font-size:12px;color:var(--text2);}
+.auth-switch a{color:var(--accent);cursor:pointer;font-weight:500;}
+.auth-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);padding:11px;font-size:14px;font-weight:600;transition:all .2s;cursor:pointer;}
+.auth-btn:hover{background:var(--accent2);}
+.notif-container{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none;}
+.notif{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;min-width:260px;max-width:320px;display:flex;align-items:flex-start;gap:10px;pointer-events:all;animation:slideLeft .3s;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.notif-icon{font-size:16px;flex-shrink:0;}
+.notif-body{flex:1;}
+.notif-title{font-size:13px;font-weight:600;margin-bottom:1px;}
+.notif-msg{font-size:11px;color:var(--text2);}
+.notif-close{color:var(--text3);cursor:pointer;font-size:13px;flex-shrink:0;}
+.notif-bar{position:absolute;bottom:0;left:0;height:2px;border-radius:0;background:var(--accent);animation:shrink 3s linear forwards;}
+.hamburger{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);width:34px;height:34px;align-items:center;justify-content:center;font-size:16px;color:var(--text);cursor:pointer;}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15;}
+
+/* ═══════════════════════════════════════════════════════
+   ADMIN PANEL
+═══════════════════════════════════════════════════════ */
+.admin-wrap{flex:1;overflow-y:auto;}
+.admin-header{background:linear-gradient(135deg,#1a1030 0%,#0d0d1a 100%);border-bottom:1px solid var(--border);padding:24px 28px;position:relative;overflow:hidden;}
+.admin-header::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:var(--accent);border-radius:50%;opacity:.06;pointer-events:none;}
+.admin-header-title{font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px;display:flex;align-items:center;gap:10px;}
+.admin-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(245,101,101,.15);color:var(--red);border:1px solid rgba(245,101,101,.25);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.admin-sub{font-size:13px;color:var(--text2);margin-top:4px;}
+.admin-content{padding:24px 28px;}
+.admin-section{margin-bottom:30px;}
+.admin-section-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.admin-section-title span{display:flex;align-items:center;gap:8px;}
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:28px;}
+.admin-stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.admin-stat:hover{border-color:var(--border2);transform:translateY(-2px);}
+.admin-stat-glow{position:absolute;top:-30px;right:-30px;width:80px;height:80px;border-radius:50%;opacity:.08;pointer-events:none;}
+.admin-stat-icon{font-size:22px;margin-bottom:10px;}
+.admin-stat-num{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1;}
+.admin-stat-label{font-size:11px;color:var(--text2);margin-top:4px;font-weight:500;}
+.admin-stat-change{font-size:11px;margin-top:6px;font-weight:600;}
+.admin-stat-change.up{color:var(--green);}
+.admin-stat-change.down{color:var(--red);}
+
+/* User table */
+.admin-table{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.admin-table-header{display:grid;grid-template-columns:44px 1fr 140px 90px 100px 80px 90px;background:var(--bg3);border-bottom:1px solid var(--border);padding:0 16px;}
+.admin-th{padding:10px 8px;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.6px;text-transform:uppercase;}
+.admin-row{display:grid;grid-template-columns:44px 1fr 140px 90px 100px 80px 90px;padding:0 16px;border-bottom:1px solid var(--border);align-items:center;transition:background .15s;}
+.admin-row:last-child{border-bottom:none;}
+.admin-row:hover{background:var(--bg3);}
+.admin-td{padding:12px 8px;font-size:13px;}
+.admin-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;}
+.admin-role-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+.role-admin{background:rgba(245,101,101,.12);color:var(--red);}
+.role-user{background:var(--accent-glow);color:var(--accent);}
+.admin-actions-row{display:flex;gap:5px;}
+.admin-btn{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;}
+.admin-btn:hover{background:var(--bg4);color:var(--text);}
+.admin-btn.danger:hover{background:var(--red-bg);color:var(--red);border-color:rgba(245,101,101,.3);}
+.admin-btn.promote:hover{background:var(--accent-glow);color:var(--accent);border-color:rgba(124,109,250,.3);}
+.admin-btn.success:hover{background:var(--green-bg);color:var(--green);border-color:rgba(34,211,160,.3);}
+
+/* All tasks table */
+.all-tasks-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.admin-filter-select{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;color:var(--text);font-size:12px;outline:none;cursor:pointer;}
+.admin-search{flex:1;min-width:160px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;color:var(--text);font-size:12px;outline:none;}
+.admin-search:focus{border-color:var(--accent);}
+
+/* Charts */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px;}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.chart-title{font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text2);}
+.bar-chart{display:flex;flex-direction:column;gap:8px;}
+.bar-row{display:flex;align-items:center;gap:10px;}
+.bar-label{font-size:12px;color:var(--text2);width:80px;text-align:right;flex-shrink:0;}
+.bar-track{flex:1;height:20px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s ease;display:flex;align-items:center;padding-left:8px;}
+.bar-val{font-size:11px;font-weight:700;color:#fff;}
+.donut-wrap{display:flex;align-items:center;gap:20px;}
+.donut-legend{display:flex;flex-direction:column;gap:7px;}
+.donut-item{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2);}
+.donut-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* System info */
+.system-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.system-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.system-title{font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;}
+.system-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.system-row:last-child{border-bottom:none;}
+.system-key{color:var(--text2);}
+.system-val{color:var(--text);font-weight:600;font-family:'DM Mono',monospace;font-size:11px;}
+.system-val.ok{color:var(--green);}
+.system-val.warn{color:var(--yellow);}
+
+/* Modal confirm */
+.confirm-modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;width:360px;max-width:95%;animation:slideUp .2s;}
+.confirm-icon{font-size:36px;margin-bottom:12px;}
+.confirm-title{font-size:17px;font-weight:700;margin-bottom:6px;}
+.confirm-msg{font-size:13px;color:var(--text2);margin-bottom:20px;}
+.confirm-actions{display:flex;gap:8px;justify-content:flex-end;}
+
+/* Access denied */
+.access-denied{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:60px 20px;text-align:center;}
+.access-denied-icon{font-size:56px;margin-bottom:16px;}
+.access-denied-title{font-size:22px;font-weight:700;margin-bottom:8px;}
+.access-denied-sub{font-size:14px;color:var(--text2);margin-bottom:20px;}
+
+/* Tabs inside admin */
+.admin-tabs{display:flex;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px;margin-bottom:20px;width:fit-content;}
+.admin-tab{padding:7px 16px;border-radius:6px;font-size:13px;font-weight:500;color:var(--text2);background:none;border:none;cursor:pointer;transition:all .15s;}
+.admin-tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.2);}
+
+@media(max-width:900px){
+  .admin-table-header,.admin-row{grid-template-columns:36px 1fr 90px 80px;}
+  .admin-th:nth-child(n+4),.admin-td:nth-child(n+4){display:none;}
+  .charts-grid,.system-grid{grid-template-columns:1fr;}
+}
+
+@media(max-width:900px){
+  .hamburger{display:flex;}
+  .sidebar{position:fixed;left:0;top:52px;bottom:0;transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .sidebar-overlay.show{display:block;}
+  .kanban-board{grid-template-columns:1fr;}
+  .table-header,.table-row{grid-template-columns:30px 1fr 85px 70px;}
+  .th:nth-child(n+5),.td:nth-child(n+5){display:none;}
+  .file-tree{width:180px;}
+}
+@media(max-width:600px){
+  .page-content{padding:14px;}
+  .form-row{grid-template-columns:1fr;}
+  .profile-stats{grid-template-columns:1fr;}
+  .top-nav-tab .tab-label{display:none;}
+  .readme-page{padding:20px;}
+}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideLeft{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:translateX(0)}}
+@keyframes shrink{from{width:100%}to{width:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- ══════════════════════════════════════════════════
+     ALL BACKEND FILE CONTENTS (embedded as JS strings)
+══════════════════════════════════════════════════ -->
+<script id="file-data" type="application/json">
+{
+  "files": [
+    {
+      "path": "server/index.js",
+      "lang": "js",
+      "folder": "server",
+      "icon": "🚀",
+      "content": "// server/index.js\n// TaskFlow - Main Express Server\n// Run: node index.js  (requires npm install first)\n\nrequire('dotenv').config();\nconst express    = require('express');\nconst mongoose   = require('mongoose');\nconst cors       = require('cors');\nconst helmet     = require('helmet');\nconst morgan     = require('morgan');\nconst path       = require('path');\n\nconst authRoutes = require('./routes/auth');\nconst taskRoutes = require('./routes/tasks');\nconst userRoutes = require('./routes/users');\n\nconst app  = express();\nconst PORT = process.env.PORT || 5000;\n\n// ── MIDDLEWARE ─────────────────────────────────────\napp.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:3000', credentials: true }));\napp.use(helmet());\napp.use(morgan('dev'));\napp.use(express.json({ limit: '10mb' }));\napp.use(express.urlencoded({ extended: true }));\n\n// Static file uploads\napp.use('/uploads', express.static(path.join(__dirname, 'uploads')));\n\n// ── DATABASE ───────────────────────────────────────\nmongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/taskflow', {\n  useNewUrlParser: true,\n  useUnifiedTopology: true,\n})\n.then(() => console.log('✅ MongoDB connected'))\n.catch(err => console.error('❌ MongoDB error:', err.message));\n\n// ── ROUTES ─────────────────────────────────────────\napp.use('/api/auth',  authRoutes);\napp.use('/api/tasks', taskRoutes);\napp.use('/api/users', userRoutes);\n\n// Health check\napp.get('/api/health', (req, res) => {\n  res.json({ status: 'ok', timestamp: new Date().toISOString(), uptime: process.uptime() });\n});\n\n// ── GLOBAL ERROR HANDLER ───────────────────────────\napp.use((err, req, res, next) => {\n  console.error(err.stack);\n  res.status(err.status || 500).json({\n    success: false,\n    message: err.message || 'Internal Server Error',\n    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),\n  });\n});\n\n// 404\napp.use((req, res) => res.status(404).json({ success: false, message: 'Route not found' }));\n\napp.listen(PORT, () => {\n  console.log(`🚀 TaskFlow server running on http://localhost:${PORT}`);\n  console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);\n});\n\nmodule.exports = app;"
+    },
+    {
+      "path": "server/models/User.js",
+      "lang": "js",
+      "folder": "models",
+      "icon": "👤",
+      "content": "// server/models/User.js\nconst mongoose = require('mongoose');\nconst bcrypt   = require('bcryptjs');\n\nconst userSchema = new mongoose.Schema({\n  name: {\n    type: String,\n    required: [true, 'Name is required'],\n    trim: true,\n    maxlength: [100, 'Name too long'],\n  },\n  email: {\n    type: String,\n    required: [true, 'Email is required'],\n    unique: true,\n    lowercase: true,\n    trim: true,\n    match: [/^\\S+@\\S+\\.\\S+$/, 'Invalid email format'],\n  },\n  password: {\n    type: String,\n    required: [true, 'Password is required'],\n    minlength: [6, 'Password must be at least 6 characters'],\n    select: false, // Never return password by default\n  },\n  avatar: {\n    type: String,\n    default: null,\n  },\n  role: {\n    type: String,\n    enum: ['user', 'admin'],\n    default: 'user',\n  },\n  preferences: {\n    theme: { type: String, enum: ['light', 'dark'], default: 'dark' },\n    notifications: { type: Boolean, default: true },\n  },\n  lastLogin: {\n    type: Date,\n    default: null,\n  },\n}, {\n  timestamps: true,\n  toJSON: {\n    virtuals: true,\n    transform: (doc, ret) => { delete ret.password; return ret; },\n  },\n});\n\n// Hash password before save\nuserSchema.pre('save', async function (next) {\n  if (!this.isModified('password')) return next();\n  this.password = await bcrypt.hash(this.password, 12);\n  next();\n});\n\n// Instance method: compare passwords\nuserSchema.methods.comparePassword = async function (candidate) {\n  return bcrypt.compare(candidate, this.password);\n};\n\nmodule.exports = mongoose.model('User', userSchema);"
+    },
+    {
+      "path": "server/models/Task.js",
+      "lang": "js",
+      "folder": "models",
+      "icon": "📋",
+      "content": "// server/models/Task.js\nconst mongoose = require('mongoose');\n\nconst taskSchema = new mongoose.Schema({\n  user: {\n    type: mongoose.Schema.Types.ObjectId,\n    ref: 'User',\n    required: true,\n    index: true,\n  },\n  title: {\n    type: String,\n    required: [true, 'Task title is required'],\n    trim: true,\n    maxlength: [200, 'Title cannot exceed 200 characters'],\n  },\n  desc: {\n    type: String,\n    default: '',\n    maxlength: [2000, 'Description cannot exceed 2000 characters'],\n  },\n  priority: {\n    type: String,\n    enum: ['Low', 'Medium', 'High'],\n    default: 'Medium',\n  },\n  status: {\n    type: String,\n    enum: ['todo', 'inprogress', 'done'],\n    default: 'todo',\n    index: true,\n  },\n  dueDate: {\n    type: Date,\n    default: null,\n  },\n  tags: [{\n    type: String,\n    trim: true,\n    maxlength: 50,\n  }],\n  color: {\n    type: String,\n    default: '#7c6dfa',\n  },\n  attachment: {\n    filename: String,\n    path: String,\n    mimetype: String,\n    size: Number,\n  },\n  collaborators: [{\n    type: mongoose.Schema.Types.ObjectId,\n    ref: 'User',\n  }],\n  completedAt: {\n    type: Date,\n    default: null,\n  },\n  order: {\n    type: Number,\n    default: 0,\n  },\n}, {\n  timestamps: true,\n  toJSON: { virtuals: true },\n});\n\n// Virtual: isOverdue\ntaskSchema.virtual('isOverdue').get(function () {\n  return this.dueDate && this.status !== 'done' && new Date(this.dueDate) < new Date();\n});\n\n// Pre-save: set completedAt when status → done\ntaskSchema.pre('save', function (next) {\n  if (this.isModified('status')) {\n    this.completedAt = this.status === 'done' ? new Date() : null;\n  }\n  next();\n});\n\n// Compound + text indexes\ntaskSchema.index({ user: 1, status: 1, priority: 1 });\ntaskSchema.index({ title: 'text', desc: 'text', tags: 'text' });\n\nmodule.exports = mongoose.model('Task', taskSchema);"
+    },
+    {
+      "path": "server/middleware/auth.js",
+      "lang": "js",
+      "folder": "middleware",
+      "icon": "🔒",
+      "content": "// server/middleware/auth.js\n// JWT authentication middleware\n\nconst jwt  = require('jsonwebtoken');\nconst User = require('../models/User');\n\nconst JWT_SECRET = process.env.JWT_SECRET || 'taskflow_super_secret_change_in_prod';\n\n/**\n * protect — verifies JWT and attaches user to req\n */\nconst protect = async (req, res, next) => {\n  try {\n    let token;\n\n    if (req.headers.authorization?.startsWith('Bearer ')) {\n      token = req.headers.authorization.split(' ')[1];\n    } else if (req.cookies?.token) {\n      token = req.cookies.token;\n    }\n\n    if (!token) {\n      return res.status(401).json({ success: false, message: 'Access denied. No token provided.' });\n    }\n\n    const decoded = jwt.verify(token, JWT_SECRET);\n    const user = await User.findById(decoded.id).select('-password');\n\n    if (!user) {\n      return res.status(401).json({ success: false, message: 'User no longer exists.' });\n    }\n\n    req.user = user;\n    next();\n  } catch (err) {\n    if (err.name === 'TokenExpiredError') {\n      return res.status(401).json({ success: false, message: 'Token expired. Please login again.' });\n    }\n    return res.status(401).json({ success: false, message: 'Invalid token.' });\n  }\n};\n\n/**\n * adminOnly — must be used after protect\n */\nconst adminOnly = (req, res, next) => {\n  if (req.user?.role !== 'admin') {\n    return res.status(403).json({ success: false, message: 'Admin access required.' });\n  }\n  next();\n};\n\n/**\n * generateToken — signed JWT for a user\n */\nconst generateToken = (userId) => {\n  return jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES || '7d' });\n};\n\nmodule.exports = { protect, adminOnly, generateToken };"
+    },
+    {
+      "path": "server/middleware/validate.js",
+      "lang": "js",
+      "folder": "middleware",
+      "icon": "✅",
+      "content": "// server/middleware/validate.js\n// Request body validation helpers\n\nconst validateRegister = (req, res, next) => {\n  const { name, email, password } = req.body;\n  const errors = [];\n\n  if (!name || name.trim().length < 2)           errors.push('Name must be at least 2 characters.');\n  if (!email || !/^\\S+@\\S+\\.\\S+$/.test(email))   errors.push('Valid email is required.');\n  if (!password || password.length < 6)          errors.push('Password must be at least 6 characters.');\n\n  if (errors.length) return res.status(400).json({ success: false, errors });\n  next();\n};\n\nconst validateLogin = (req, res, next) => {\n  const { email, password } = req.body;\n  if (!email || !password) {\n    return res.status(400).json({ success: false, message: 'Email and password are required.' });\n  }\n  next();\n};\n\nconst validateTask = (req, res, next) => {\n  const { title } = req.body;\n  const errors = [];\n\n  if (!title || title.trim().length === 0)  errors.push('Task title is required.');\n  if (title && title.length > 200)          errors.push('Title too long (max 200 chars).');\n\n  if (errors.length) return res.status(400).json({ success: false, errors });\n  next();\n};\n\nmodule.exports = { validateRegister, validateLogin, validateTask };"
+    },
+    {
+      "path": "server/routes/auth.js",
+      "lang": "js",
+      "folder": "routes",
+      "icon": "🔑",
+      "content": "// server/routes/auth.js\n// Auth endpoints: /api/auth/*\n\nconst express  = require('express');\nconst router   = express.Router();\nconst User     = require('../models/User');\nconst { protect, generateToken } = require('../middleware/auth');\nconst { validateRegister, validateLogin } = require('../middleware/validate');\n\n// POST /api/auth/register\nrouter.post('/register', validateRegister, async (req, res) => {\n  try {\n    const { name, email, password } = req.body;\n\n    const existing = await User.findOne({ email });\n    if (existing) {\n      return res.status(409).json({ success: false, message: 'Email already registered.' });\n    }\n\n    const user = await User.create({ name, email, password });\n    const token = generateToken(user._id);\n\n    res.status(201).json({\n      success: true,\n      message: 'Account created successfully.',\n      token,\n      user: { id: user._id, name: user.name, email: user.email, createdAt: user.createdAt },\n    });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// POST /api/auth/login\nrouter.post('/login', validateLogin, async (req, res) => {\n  try {\n    const { email, password } = req.body;\n\n    const user = await User.findOne({ email }).select('+password');\n    if (!user || !(await user.comparePassword(password))) {\n      return res.status(401).json({ success: false, message: 'Invalid email or password.' });\n    }\n\n    user.lastLogin = new Date();\n    await user.save({ validateBeforeSave: false });\n\n    const token = generateToken(user._id);\n\n    res.json({\n      success: true,\n      message: 'Login successful.',\n      token,\n      user: { id: user._id, name: user.name, email: user.email, lastLogin: user.lastLogin },\n    });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// GET /api/auth/me\nrouter.get('/me', protect, async (req, res) => {\n  res.json({ success: true, user: req.user });\n});\n\n// POST /api/auth/logout\nrouter.post('/logout', protect, (req, res) => {\n  res.json({ success: true, message: 'Logged out successfully.' });\n});\n\n// PUT /api/auth/change-password\nrouter.put('/change-password', protect, async (req, res) => {\n  try {\n    const { currentPassword, newPassword } = req.body;\n    if (!currentPassword || !newPassword) {\n      return res.status(400).json({ success: false, message: 'Both passwords are required.' });\n    }\n\n    const user = await User.findById(req.user._id).select('+password');\n    if (!(await user.comparePassword(currentPassword))) {\n      return res.status(401).json({ success: false, message: 'Current password is incorrect.' });\n    }\n\n    user.password = newPassword;\n    await user.save();\n\n    res.json({ success: true, message: 'Password updated successfully.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\nmodule.exports = router;"
+    },
+    {
+      "path": "server/routes/tasks.js",
+      "lang": "js",
+      "folder": "routes",
+      "icon": "📝",
+      "content": "// server/routes/tasks.js\n// Task CRUD endpoints: /api/tasks/*\n\nconst express  = require('express');\nconst multer   = require('multer');\nconst path     = require('path');\nconst router   = express.Router();\nconst Task     = require('../models/Task');\nconst { protect } = require('../middleware/auth');\nconst { validateTask } = require('../middleware/validate');\n\n// ── FILE UPLOAD CONFIG ─────────────────────────────\nconst storage = multer.diskStorage({\n  destination: (req, file, cb) => cb(null, path.join(__dirname, '../uploads')),\n  filename: (req, file, cb) => {\n    const unique = `${req.user._id}-${Date.now()}${path.extname(file.originalname)}`;\n    cb(null, unique);\n  },\n});\nconst upload = multer({\n  storage,\n  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB\n  fileFilter: (req, file, cb) => {\n    const allowed = /jpeg|jpg|png|gif|pdf|doc|docx|txt|zip/;\n    cb(null, allowed.test(path.extname(file.originalname).toLowerCase()));\n  },\n});\n\nrouter.use(protect);\n\n// GET /api/tasks\nrouter.get('/', async (req, res) => {\n  try {\n    const { status, priority, search, sortBy = 'createdAt', order = 'desc', page = 1, limit = 50, tag } = req.query;\n\n    const query = { user: req.user._id };\n    if (status)   query.status   = status;\n    if (priority) query.priority = priority;\n    if (tag)      query.tags     = { $in: [tag] };\n    if (search) {\n      query.$or = [\n        { title: { $regex: search, $options: 'i' } },\n        { desc:  { $regex: search, $options: 'i' } },\n        { tags:  { $regex: search, $options: 'i' } },\n      ];\n    }\n\n    const skip  = (Number(page) - 1) * Number(limit);\n    const total = await Task.countDocuments(query);\n    const tasks = await Task.find(query)\n      .sort({ [sortBy]: order === 'asc' ? 1 : -1 })\n      .skip(skip)\n      .limit(Number(limit));\n\n    const [stats] = await Task.aggregate([\n      { $match: { user: req.user._id } },\n      { $group: {\n        _id: null,\n        total:      { $sum: 1 },\n        done:       { $sum: { $cond: [{ $eq: ['$status','done'] }, 1, 0] } },\n        inProgress: { $sum: { $cond: [{ $eq: ['$status','inprogress'] }, 1, 0] } },\n      }},\n    ]);\n\n    res.json({\n      success: true,\n      data: tasks,\n      pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / limit) },\n      stats: stats || { total: 0, done: 0, inProgress: 0 },\n    });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// GET /api/tasks/:id\nrouter.get('/:id', async (req, res) => {\n  try {\n    const task = await Task.findOne({ _id: req.params.id, user: req.user._id });\n    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });\n    res.json({ success: true, data: task });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// POST /api/tasks\nrouter.post('/', validateTask, async (req, res) => {\n  try {\n    const { title, desc, priority, status, dueDate, tags, color } = req.body;\n    const task = await Task.create({ user: req.user._id, title: title.trim(), desc, priority, status, dueDate, tags, color });\n    res.status(201).json({ success: true, data: task, message: 'Task created.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// PUT /api/tasks/:id\nrouter.put('/:id', validateTask, async (req, res) => {\n  try {\n    const task = await Task.findOne({ _id: req.params.id, user: req.user._id });\n    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });\n    const { title, desc, priority, status, dueDate, tags, color } = req.body;\n    Object.assign(task, { title, desc, priority, status, dueDate, tags, color });\n    await task.save();\n    res.json({ success: true, data: task, message: 'Task updated.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// PATCH /api/tasks/:id/status\nrouter.patch('/:id/status', async (req, res) => {\n  try {\n    const { status } = req.body;\n    if (!['todo','inprogress','done'].includes(status)) {\n      return res.status(400).json({ success: false, message: 'Invalid status.' });\n    }\n    const task = await Task.findOneAndUpdate(\n      { _id: req.params.id, user: req.user._id },\n      { status, completedAt: status === 'done' ? new Date() : null },\n      { new: true }\n    );\n    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });\n    res.json({ success: true, data: task });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// DELETE /api/tasks/:id\nrouter.delete('/:id', async (req, res) => {\n  try {\n    const task = await Task.findOneAndDelete({ _id: req.params.id, user: req.user._id });\n    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });\n    res.json({ success: true, message: 'Task deleted.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// DELETE /api/tasks (bulk)\nrouter.delete('/', async (req, res) => {\n  try {\n    const { ids } = req.body;\n    if (!Array.isArray(ids) || ids.length === 0) {\n      return res.status(400).json({ success: false, message: 'Provide array of IDs.' });\n    }\n    const result = await Task.deleteMany({ _id: { $in: ids }, user: req.user._id });\n    res.json({ success: true, deleted: result.deletedCount });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// POST /api/tasks/:id/attach\nrouter.post('/:id/attach', upload.single('file'), async (req, res) => {\n  try {\n    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded.' });\n    const task = await Task.findOneAndUpdate(\n      { _id: req.params.id, user: req.user._id },\n      { attachment: { filename: req.file.originalname, path: req.file.path, mimetype: req.file.mimetype, size: req.file.size } },\n      { new: true }\n    );\n    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });\n    res.json({ success: true, data: task, message: 'File attached.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\nmodule.exports = router;"
+    },
+    {
+      "path": "server/routes/users.js",
+      "lang": "js",
+      "folder": "routes",
+      "icon": "👥",
+      "content": "// server/routes/users.js\n// User profile endpoints: /api/users/*\n\nconst express = require('express');\nconst router  = express.Router();\nconst User    = require('../models/User');\nconst Task    = require('../models/Task');\nconst { protect, adminOnly } = require('../middleware/auth');\n\nrouter.use(protect);\n\n// GET /api/users/profile\nrouter.get('/profile', async (req, res) => {\n  try {\n    const user  = await User.findById(req.user._id);\n    const stats = await Task.aggregate([\n      { $match: { user: req.user._id } },\n      { $group: { _id: '$status', count: { $sum: 1 } } },\n    ]);\n    res.json({ success: true, user, stats });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// PUT /api/users/profile\nrouter.put('/profile', async (req, res) => {\n  try {\n    const { name, preferences } = req.body;\n    const updates = {};\n    if (name)        updates.name        = name;\n    if (preferences) updates.preferences = preferences;\n    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });\n    res.json({ success: true, user, message: 'Profile updated.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// GET /api/users  (admin only)\nrouter.get('/', adminOnly, async (req, res) => {\n  try {\n    const users = await User.find().select('-password').sort({ createdAt: -1 });\n    res.json({ success: true, data: users, total: users.length });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\n// DELETE /api/users/:id  (admin only)\nrouter.delete('/:id', adminOnly, async (req, res) => {\n  try {\n    await User.findByIdAndDelete(req.params.id);\n    await Task.deleteMany({ user: req.params.id });\n    res.json({ success: true, message: 'User and their tasks deleted.' });\n  } catch (err) {\n    res.status(500).json({ success: false, message: err.message });\n  }\n});\n\nmodule.exports = router;"
+    },
+    {
+      "path": "server/seed.js",
+      "lang": "js",
+      "folder": "server",
+      "icon": "🌱",
+      "content": "// server/seed.js\n// Seed the database with sample users and tasks\n// Run: node server/seed.js\n\nrequire('dotenv').config();\nconst mongoose = require('mongoose');\nconst User     = require('./models/User');\nconst Task     = require('./models/Task');\n\nconst MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/taskflow';\n\nconst sampleTasks = (userId) => [\n  { user: userId, title: 'Design new landing page',  desc: 'Create mockups for the redesigned homepage',     status: 'inprogress', priority: 'High',   tags: ['Design','Frontend'], dueDate: new Date(Date.now() + 7*86400000),  color: '#7c6dfa' },\n  { user: userId, title: 'Set up CI/CD pipeline',    desc: 'Configure GitHub Actions for deployment',        status: 'todo',       priority: 'Medium', tags: ['DevOps'],            dueDate: new Date(Date.now() + 14*86400000), color: '#60a5fa' },\n  { user: userId, title: 'Write unit tests for API', desc: 'Achieve 80%+ test coverage',                     status: 'todo',       priority: 'High',   tags: ['Backend','Testing'], dueDate: new Date(Date.now() + 2*86400000),  color: '#f56565' },\n  { user: userId, title: 'User research interviews', desc: 'Conduct 5 user interviews to gather feedback',    status: 'done',       priority: 'Low',    tags: ['Research'],          dueDate: new Date(Date.now() - 3*86400000),  color: '#22d3a0' },\n  { user: userId, title: 'Database optimization',    desc: 'Add indexes and optimize slow queries',           status: 'inprogress', priority: 'High',   tags: ['Backend','DB'],      dueDate: new Date(Date.now() + 4*86400000),  color: '#fb923c' },\n];\n\nasync function seed() {\n  try {\n    await mongoose.connect(MONGO_URI);\n    console.log('✅ Connected to MongoDB');\n\n    await User.deleteMany({});\n    await Task.deleteMany({});\n    console.log('🗑️  Cleared existing data');\n\n    const user = await User.create({\n      name: 'Demo User',\n      email: 'demo@taskflow.app',\n      password: 'demo1234',\n    });\n    console.log(`👤 Created user: ${user.email}  (password: demo1234)`);\n\n    const tasks = sampleTasks(user._id);\n    await Task.insertMany(tasks);\n    console.log(`📋 Created ${tasks.length} sample tasks`);\n\n    console.log('\\n🎉 Seed complete!');\n    console.log('   Email:    demo@taskflow.app');\n    console.log('   Password: demo1234\\n');\n    process.exit(0);\n  } catch (err) {\n    console.error('❌ Seed failed:', err.message);\n    process.exit(1);\n  }\n}\n\nseed();"
+    },
+    {
+      "path": "package.json",
+      "lang": "json",
+      "folder": "root",
+      "icon": "📦",
+      "content": "{\n  \"name\": \"taskflow-server\",\n  \"version\": \"1.0.0\",\n  \"description\": \"TaskFlow REST API — Node.js + Express + MongoDB\",\n  \"main\": \"server/index.js\",\n  \"scripts\": {\n    \"start\": \"node server/index.js\",\n    \"dev\":   \"nodemon server/index.js\",\n    \"seed\":  \"node server/seed.js\",\n    \"test\":  \"jest --watchAll\"\n  },\n  \"dependencies\": {\n    \"bcryptjs\":  \"^2.4.3\",\n    \"cors\":      \"^2.8.5\",\n    \"dotenv\":    \"^16.3.1\",\n    \"express\":   \"^4.18.2\",\n    \"helmet\":    \"^7.1.0\",\n    \"jsonwebtoken\": \"^9.0.2\",\n    \"mongoose\":  \"^8.0.3\",\n    \"morgan\":    \"^1.10.0\",\n    \"multer\":    \"^1.4.5-lts.1\"\n  },\n  \"devDependencies\": {\n    \"jest\":      \"^29.7.0\",\n    \"nodemon\":   \"^3.0.2\",\n    \"supertest\": \"^6.3.3\"\n  },\n  \"engines\": {\n    \"node\": \">=18.0.0\"\n  }\n}"
+    },
+    {
+      "path": ".env.example",
+      "lang": "env",
+      "folder": "root",
+      "icon": "⚙️",
+      "content": "# TaskFlow — Environment Variables\n# Copy this to .env and fill your values\n\n# ── SERVER ──────────────────────────────\nPORT=5000\nNODE_ENV=development\n\n# ── DATABASE ────────────────────────────\n# Local MongoDB:\nMONGO_URI=mongodb://localhost:27017/taskflow\n\n# OR MongoDB Atlas (replace with your string):\n# MONGO_URI=mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/taskflow\n\n# ── AUTH ────────────────────────────────\n# Change this to a long random string in production!\nJWT_SECRET=your_super_secret_jwt_key_change_in_production\nJWT_EXPIRES=7d\n\n# ── FRONTEND ────────────────────────────\nCLIENT_URL=http://localhost:3000"
+    }
+  ]
+}
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef, createContext, useContext } = React;
+
+// ═══════ CONSTANTS ═══════
+const PRIORITY_COLORS = { High:'#f56565', Medium:'#f5c542', Low:'#22d3a0' };
+const STATUS_META = {
+  todo:       { label:'To Do',       dot:'#9090a8' },
+  inprogress: { label:'In Progress', dot:'#60a5fa' },
+  done:       { label:'Done',        dot:'#22d3a0' },
+};
+const ACCENT_COLORS = ['#7c6dfa','#22d3a0','#f56565','#f5c542','#60a5fa','#fb923c','#a855f7','#ec4899'];
+
+// ═══════ UTILS ═══════
+const uid = () => Math.random().toString(36).slice(2,10);
+const fmt = d => d ? new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : '';
+const isOverdue = d => d && new Date(d) < new Date() && new Date(d).toDateString() !== new Date().toDateString();
+const initials = n => n ? n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2) : '??';
+const now = () => new Date().toISOString();
+const store = { get:(k)=>{ try{return JSON.parse(localStorage.getItem(k))}catch{return null}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
+
+const SAMPLE_TASKS = [
+  {id:uid(),title:'Design new landing page',desc:'Create mockups for the redesigned homepage with modern UI',status:'inprogress',priority:'High',tags:['Design','Frontend'],dueDate:'2026-04-05',color:'#7c6dfa',createdAt:now(),completedAt:null},
+  {id:uid(),title:'Set up CI/CD pipeline',desc:'Configure GitHub Actions for automated testing and deployment',status:'todo',priority:'Medium',tags:['DevOps'],dueDate:'2026-04-10',color:'#60a5fa',createdAt:now(),completedAt:null},
+  {id:uid(),title:'Write unit tests for API',desc:'Achieve 80%+ coverage for all REST endpoints',status:'todo',priority:'High',tags:['Backend','Testing'],dueDate:'2026-03-30',color:'#f56565',createdAt:now(),completedAt:null},
+  {id:uid(),title:'User research interviews',desc:'Conduct 5 user interviews to gather product feedback',status:'done',priority:'Low',tags:['Research'],dueDate:'2026-03-25',color:'#22d3a0',createdAt:now(),completedAt:now()},
+  {id:uid(),title:'Database optimization',desc:'Add indexes and optimize slow queries in production',status:'inprogress',priority:'High',tags:['Backend','DB'],dueDate:'2026-04-02',color:'#fb923c',createdAt:now(),completedAt:null},
+  {id:uid(),title:'Implement dark mode',desc:'Add theme switching with system preference detection',status:'done',priority:'Medium',tags:['Frontend'],dueDate:'2026-03-28',color:'#a855f7',createdAt:now(),completedAt:now()},
+];
+
+// ═══════ NOTIFICATION CONTEXT ═══════
+const NotifCtx = createContext(null);
+function NotifProvider({children}){
+  const [notifs,setNotifs]=useState([]);
+  const push=useCallback((title,msg='',type='success')=>{
+    const id=uid();
+    setNotifs(p=>[...p,{id,title,msg,type}]);
+    setTimeout(()=>setNotifs(p=>p.filter(n=>n.id!==id)),3500);
+  },[]);
+  const icons={success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'};
+  return (
+    <NotifCtx.Provider value={push}>
+      {children}
+      <div className="notif-container">
+        {notifs.map(n=>(
+          <div key={n.id} className="notif">
+            <span className="notif-icon">{icons[n.type]||'✅'}</span>
+            <div className="notif-body">
+              <div className="notif-title">{n.title}</div>
+              {n.msg&&<div className="notif-msg">{n.msg}</div>}
+            </div>
+            <span className="notif-close" onClick={()=>setNotifs(p=>p.filter(x=>x.id!==n.id))}>✕</span>
+            <div className="notif-bar"/>
+          </div>
+        ))}
+      </div>
+    </NotifCtx.Provider>
+  );
+}
+const useNotif=()=>useContext(NotifCtx);
+
+// ═══════ AUTH PAGE ═══════
+function AuthPage({onLogin}){
+  const [mode,setMode]=useState('login');
+  const [form,setForm]=useState({name:'',email:'',password:''});
+  const [err,setErr]=useState('');
+  const notif=useNotif();
+  const set=k=>e=>setForm(p=>({...p,[k]:e.target.value}));
+  const submit=()=>{
+    setErr('');
+    if(!form.email||!form.password) return setErr('Please fill all fields.');
+    if(mode==='signup'&&!form.name) return setErr('Name is required.');
+    if(form.password.length<6) return setErr('Password must be at least 6 characters.');
+    const users=store.get('tf_users')||[];
+    if(mode==='signup'){
+      if(users.find(u=>u.email===form.email)) return setErr('Email already registered.');
+      const user={id:uid(),name:form.name,email:form.email,password:form.password,createdAt:now()};
+      store.set('tf_users',[...users,user]); store.set('tf_session',user);
+      notif('Welcome! 🎉',`Hi ${form.name}, account ready.`);
+      onLogin(user);
+    } else {
+      const user=users.find(u=>u.email===form.email&&u.password===form.password);
+      if(!user) return setErr('Invalid email or password.');
+      store.set('tf_session',user);
+      notif('Welcome back!',`Good to see you, ${user.name}.`);
+      onLogin(user);
+    }
+  };
+  return(
+    <div className="auth-wrap">
+      <div className="auth-bg"><div className="auth-orb auth-orb1"/><div className="auth-orb auth-orb2"/></div>
+      <div className="auth-card">
+        <div className="auth-logo"><div className="auth-logo-icon">⚡</div><div className="auth-logo-text">Task<span>Flow</span></div></div>
+        <div className="auth-title">{mode==='login'?'Welcome back':'Create account'}</div>
+        <div className="auth-sub">{mode==='login'?'Sign in to your workspace':'Start managing tasks like a pro'}</div>
+        {err&&<div className="error-msg">{err}</div>}
+        {mode==='signup'&&<div className="form-group"><label className="form-label">Full Name</label><input className="form-input" value={form.name} onChange={set('name')} placeholder="John Doe"/></div>}
+        <div className="form-group"><label className="form-label">Email</label><input className="form-input" type="email" value={form.email} onChange={set('email')} placeholder="you@example.com"/></div>
+        <div className="form-group"><label className="form-label">Password</label><input className="form-input" type="password" value={form.password} onChange={set('password')} placeholder="••••••••" onKeyDown={e=>e.key==='Enter'&&submit()}/></div>
+        <button className="auth-btn" onClick={submit}>{mode==='login'?'Sign In':'Create Account'}</button>
+        <div className="auth-switch">{mode==='login'?<>Don't have an account? <a onClick={()=>setMode('signup')}>Sign up</a></>:<>Already have an account? <a onClick={()=>setMode('login')}>Sign in</a></>}</div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════ TASK MODAL ═══════
+function TaskModal({task,onClose,onSave,onDelete}){
+  const [form,setForm]=useState(task||{title:'',desc:'',priority:'Medium',status:'todo',dueDate:'',tags:[],color:'#7c6dfa'});
+  const [tagInput,setTagInput]=useState('');
+  const notif=useNotif();
+  const set=k=>v=>setForm(p=>({...p,[k]:typeof v==='object'&&v.target?v.target.value:v}));
+  const addTag=()=>{ const t=tagInput.trim(); if(t&&!form.tags.includes(t)){setForm(p=>({...p,tags:[...p.tags,t]}));setTagInput('');} };
+  const save=()=>{
+    if(!form.title.trim()) return notif('Missing title','Please enter a task title.','warning');
+    onSave(form); onClose(); notif(task?'Task updated ✏️':'Task created ✅',form.title);
+  };
+  return(
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal">
+        <div className="modal-header"><div className="modal-title">{task?'Edit Task':'New Task'}</div><button className="modal-close" onClick={onClose}>✕</button></div>
+        <div className="modal-body">
+          <div className="form-group"><label className="form-label">Title *</label><input className="form-input" value={form.title} onChange={set('title')} placeholder="What needs to be done?"/></div>
+          <div className="form-group"><label className="form-label">Description</label><textarea className="form-textarea" value={form.desc} onChange={set('desc')} placeholder="Add details..."/></div>
+          <div className="form-row">
+            <div className="form-group"><label className="form-label">Priority</label><select className="form-select" value={form.priority} onChange={set('priority')}><option>High</option><option>Medium</option><option>Low</option></select></div>
+            <div className="form-group"><label className="form-label">Status</label><select className="form-select" value={form.status} onChange={set('status')}><option value="todo">To Do</option><option value="inprogress">In Progress</option><option value="done">Done</option></select></div>
+          </div>
+          <div className="form-group"><label className="form-label">Due Date</label><input className="form-input" type="date" value={form.dueDate} onChange={set('dueDate')}/></div>
+          <div className="form-group">
+            <label className="form-label">Tags</label>
+            <div className="tags-input" onClick={()=>document.getElementById('taginput').focus()}>
+              {form.tags.map(t=><span key={t} className="tag-chip">{t}<span className="tag-chip-remove" onClick={()=>setForm(p=>({...p,tags:p.tags.filter(x=>x!==t)}))}>×</span></span>)}
+              <input id="taginput" className="tags-raw-input" value={tagInput} onChange={e=>setTagInput(e.target.value)} placeholder="Add tag..." onKeyDown={e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();addTag();}}}/>
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Card Color</label>
+            <div className="color-picker-row">{ACCENT_COLORS.map(c=><div key={c} className={`color-dot${form.color===c?' selected':''}`} style={{background:c}} onClick={()=>setForm(p=>({...p,color:c}))}/>)}</div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          {task&&onDelete&&<button className="btn-danger" onClick={()=>{onDelete(task.id);onClose();}}>Delete</button>}
+          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" onClick={save}>{task?'Save Changes':'Create Task'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════ TASK CARD ═══════
+function TaskCard({task,onEdit,onDelete,onToggle}){
+  const ov=isOverdue(task.dueDate)&&task.status!=='done';
+  return(
+    <div className={`task-card${task.status==='done'?' done':''}`} onClick={()=>onEdit(task)}>
+      <div className="task-card-accent" style={{background:task.color}}/>
+      <div className="task-card-header">
+        <div className={`task-check${task.status==='done'?' checked':''}`} onClick={e=>{e.stopPropagation();onToggle(task.id);}}>
+          {task.status==='done'&&<span style={{color:'#fff',fontSize:10}}>✓</span>}
+        </div>
+        <div className={`task-title${task.status==='done'?' done-text':''}`}>{task.title}</div>
+      </div>
+      {task.desc&&<div className="task-desc">{task.desc}</div>}
+      <div className="task-meta">
+        <span className={`badge badge-priority-${task.priority.toLowerCase()}`}>{task.priority==='High'?'🔴':task.priority==='Medium'?'🟡':'🟢'} {task.priority}</span>
+        {task.dueDate&&<span className={`badge badge-due${ov?' overdue':''}`}>📅 {fmt(task.dueDate)}{ov?' · Overdue':''}</span>}
+        {task.tags.map(t=><span key={t} className="badge badge-tag">#{t}</span>)}
+      </div>
+      <div className="task-card-footer">
+        <span className={`task-status-badge status-${task.status}`}>{STATUS_META[task.status]?.label}</span>
+        <div className="task-actions">
+          <button className="task-action-btn" onClick={e=>{e.stopPropagation();onEdit(task);}}>✏️</button>
+          <button className="task-action-btn delete" onClick={e=>{e.stopPropagation();onDelete(task.id);}}>🗑️</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════ DASHBOARD ═══════
+function Dashboard({tasks,onEdit,onDelete,onToggle}){
+  const [search,setSearch]=useState('');
+  const [filter,setFilter]=useState('all');
+  const [sort,setSort]=useState('date');
+  const [view,setView]=useState('grid');
+  const filtered=tasks.filter(t=>{
+    if(filter==='completed') return t.status==='done';
+    if(filter==='pending') return t.status!=='done';
+    if(filter==='high') return t.priority==='High';
+    return true;
+  }).filter(t=>t.title.toLowerCase().includes(search.toLowerCase())||t.desc.toLowerCase().includes(search.toLowerCase())||t.tags.some(g=>g.toLowerCase().includes(search.toLowerCase())))
+  .sort((a,b)=>{
+    if(sort==='priority'){const o={High:0,Medium:1,Low:2};return o[a.priority]-o[b.priority];}
+    if(sort==='due') return (a.dueDate||'9999')>(b.dueDate||'9999')?1:-1;
+    return new Date(b.createdAt)-new Date(a.createdAt);
+  });
+  const total=tasks.length,done=tasks.filter(t=>t.status==='done').length,inprog=tasks.filter(t=>t.status==='inprogress').length,overdue=tasks.filter(t=>isOverdue(t.dueDate)&&t.status!=='done').length;
+  return(
+    <div className="page-content">
+      <div className="stats-grid">
+        {[{icon:'📋',num:total,label:'Total Tasks',color:'#7c6dfa',bg:'rgba(124,109,250,.12)'},{icon:'✅',num:done,label:'Completed',color:'#22d3a0',bg:'rgba(34,211,160,.1)'},{icon:'⏳',num:inprog,label:'In Progress',color:'#60a5fa',bg:'rgba(96,165,250,.1)'},{icon:'⚠️',num:overdue,label:'Overdue',color:'#f56565',bg:'rgba(245,101,101,.1)'}].map(s=>(
+          <div key={s.label} className="stat-card"><div className="stat-icon" style={{background:s.bg}}>{s.icon}</div><div><div className="stat-num" style={{color:s.color}}>{s.num}</div><div className="stat-label">{s.label}</div></div></div>
+        ))}
+      </div>
+      {total>0&&<div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'14px 18px',marginBottom:20}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}><span style={{fontSize:12,fontWeight:600}}>Overall Progress</span><span style={{fontSize:12,color:'var(--accent)',fontWeight:700}}>{Math.round(done/total*100)}%</span></div><div className="progress-bar"><div className="progress-fill" style={{width:`${done/total*100}%`}}/></div></div>}
+      <div className="controls-bar">
+        <div className="search-box"><span className="search-icon">🔍</span><input className="search-input" placeholder="Search tasks..." value={search} onChange={e=>setSearch(e.target.value)}/></div>
+        <div className="filter-tabs">{[['all','All'],['completed','Done'],['pending','Pending'],['high','⚡ High']].map(([v,l])=><button key={v} className={`filter-tab${filter===v?' active':''}`} onClick={()=>setFilter(v)}>{l}</button>)}</div>
+        <select className="sort-select" value={sort} onChange={e=>setSort(e.target.value)}><option value="date">Date</option><option value="priority">Priority</option><option value="due">Due</option></select>
+        <div className="view-toggle"><button className={`view-btn${view==='grid'?' active':''}`} onClick={()=>setView('grid')}>⊞</button><button className={`view-btn${view==='table'?' active':''}`} onClick={()=>setView('table')}>☰</button></div>
+      </div>
+      {filtered.length===0?(<div className="empty-state"><div className="empty-icon">📭</div><div className="empty-title">No tasks found</div><div className="empty-sub">{search?'Try a different search term.':'Create your first task!'}</div></div>):view==='grid'?(
+        <div className="tasks-grid">{filtered.map(t=><TaskCard key={t.id} task={t} onEdit={onEdit} onDelete={onDelete} onToggle={onToggle}/>)}</div>
+      ):(
+        <div className="tasks-table">
+          <div className="table-header"><div className="th"/><div className="th">Task</div><div className="th">Priority</div><div className="th">Status</div><div className="th">Due</div><div className="th">Tags</div><div className="th">Actions</div></div>
+          {filtered.map(t=>(
+            <div key={t.id} className="table-row" onClick={()=>onEdit(t)}>
+              <div className="td"><div className={`task-check${t.status==='done'?' checked':''}`} style={{width:16,height:16,fontSize:9}} onClick={e=>{e.stopPropagation();onToggle(t.id);}}>{t.status==='done'&&<span style={{color:'#fff',fontSize:8}}>✓</span>}</div></div>
+              <div className="td td-title" style={{textDecoration:t.status==='done'?'line-through':'',color:t.status==='done'?'var(--text2)':''}}>{t.title}</div>
+              <div className="td"><span className={`badge badge-priority-${t.priority.toLowerCase()}`}>{t.priority}</span></div>
+              <div className="td"><span className={`task-status-badge status-${t.status}`}>{STATUS_META[t.status]?.label}</span></div>
+              <div className="td" style={{color:isOverdue(t.dueDate)&&t.status!=='done'?'var(--red)':'var(--text2)',fontSize:11}}>{fmt(t.dueDate)||'—'}</div>
+              <div className="td">{t.tags.slice(0,2).map(g=><span key={g} className="badge badge-tag" style={{marginRight:2}}>#{g}</span>)}</div>
+              <div className="td"><div className="td-actions"><button className="task-action-btn" onClick={e=>{e.stopPropagation();onEdit(t);}}>✏️</button><button className="task-action-btn delete" onClick={e=>{e.stopPropagation();onDelete(t.id);}}>🗑️</button></div></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════ KANBAN ═══════
+function KanbanBoard({tasks,onEdit,onDelete,onStatusChange}){
+  const [dragId,setDragId]=useState(null);
+  const [overCol,setOverCol]=useState(null);
+  const notif=useNotif();
+  const cols=[{id:'todo',...STATUS_META.todo},{id:'inprogress',...STATUS_META.inprogress},{id:'done',...STATUS_META.done}];
+  const drop=colId=>{
+    if(dragId){const t=tasks.find(t=>t.id===dragId);if(t&&t.status!==colId){onStatusChange(dragId,colId);notif('Moved!',`"${t.title}" → ${STATUS_META[colId].label}`,'info');}}
+    setDragId(null);setOverCol(null);
+  };
+  return(
+    <div className="page-content">
+      <div className="kanban-board">
+        {cols.map(col=>{
+          const ct=tasks.filter(t=>t.status===col.id);
+          return(
+            <div key={col.id} className={`kanban-col${overCol===col.id?' drag-over':''}`} onDragOver={e=>{e.preventDefault();setOverCol(col.id);}} onDragLeave={()=>setOverCol(null)} onDrop={()=>drop(col.id)}>
+              <div className="kanban-col-header"><div className="kanban-col-title"><div className="kanban-col-dot" style={{background:col.dot}}/>{col.label}</div><span className="kanban-col-count">{ct.length}</span></div>
+              <div className="kanban-cards">
+                {ct.length===0&&<div className="kanban-empty">Drop tasks here</div>}
+                {ct.map(t=>(
+                  <div key={t.id} className="kanban-card" draggable onDragStart={()=>setDragId(t.id)} onClick={()=>onEdit(t)}>
+                    <div style={{width:'100%',height:3,background:t.color,borderRadius:2,marginBottom:8}}/>
+                    <div className="kanban-card-title">{t.title}</div>
+                    {t.desc&&<div style={{fontSize:11,color:'var(--text2)',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{t.desc}</div>}
+                    <div className="kanban-card-meta"><span className={`badge badge-priority-${t.priority.toLowerCase()}`}>{t.priority}</span>{t.dueDate&&<span className={`badge badge-due${isOverdue(t.dueDate)&&t.status!=='done'?' overdue':''}`}>📅 {fmt(t.dueDate)}</span>}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ═══════ PROFILE ═══════
+function ProfilePage({user,tasks,activity,onLogout}){
+  const done=tasks.filter(t=>t.status==='done').length,total=tasks.length,overdue=tasks.filter(t=>isOverdue(t.dueDate)&&t.status!=='done').length;
+  return(
+    <div className="page-content">
+      <div className="profile-card">
+        <div className="profile-avatar-lg">{initials(user.name)}</div>
+        <div className="profile-name">{user.name}</div>
+        <div className="profile-email">{user.email}</div>
+        <div style={{fontSize:11,color:'var(--text3)',marginTop:3}}>Member since {fmt(user.createdAt)}</div>
+        <div className="profile-stats">
+          <div className="profile-stat"><div className="profile-stat-num">{total}</div><div className="profile-stat-label">Total</div></div>
+          <div className="profile-stat"><div className="profile-stat-num" style={{color:'var(--green)'}}>{done}</div><div className="profile-stat-label">Completed</div></div>
+          <div className="profile-stat"><div className="profile-stat-num" style={{color:'var(--red)'}}>{overdue}</div><div className="profile-stat-label">Overdue</div></div>
+        </div>
+      </div>
+      <div style={{fontWeight:700,fontSize:15,marginBottom:12}}>Activity History</div>
+      <div className="activity-list">
+        {activity.map(a=>(
+          <div key={a.id} className="activity-item">
+            <div className="activity-dot" style={{background:`${a.color}22`}}>{a.icon}</div>
+            <div><div className="activity-text">{a.text}</div><div className="activity-time">{a.time}</div></div>
+          </div>
+        ))}
+      </div>
+      <div style={{marginTop:16,display:'flex',gap:10}}>
+        <button className="btn-secondary" style={{flex:1}} onClick={()=>{
+          const csv=['Title,Priority,Status,Due Date,Tags',...tasks.map(t=>`"${t.title}",${t.priority},${STATUS_META[t.status]?.label},"${fmt(t.dueDate)}","${t.tags.join(';')}"`)].join('\n');
+          const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='taskflow-export.csv';a.click();
+        }}>📥 Export CSV</button>
+        <button className="btn-danger" style={{flex:1}} onClick={onLogout}>🚪 Sign Out</button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════ CODE VIEWER ═══════
+function CodeViewer(){
+  const [files]=useState(()=>JSON.parse(document.getElementById('file-data').textContent).files);
+  const [active,setActive]=useState(files[0]);
+  const [copied,setCopied]=useState(false);
+
+  const folders={
+    root: files.filter(f=>f.folder==='root'),
+    server: files.filter(f=>f.folder==='server'),
+    models: files.filter(f=>f.folder==='models'),
+    routes: files.filter(f=>f.folder==='routes'),
+    middleware: files.filter(f=>f.folder==='middleware'),
+  };
+  const folderMeta={root:{icon:'📁',label:'/ (root)'},server:{icon:'🚀',label:'server/'},models:{icon:'🗃️',label:'models/'},routes:{icon:'🛣️',label:'routes/'},middleware:{icon:'🔗',label:'middleware/'}};
+
+  const copy=()=>{
+    navigator.clipboard.writeText(active.content).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),1800);});
+  };
+  const download=()=>{
+    const fname=active.path.split('/').pop();
+    const a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(active.content);a.download=fname;a.click();
+  };
+
+  // Simple syntax highlighter
+  const highlight=(code,lang)=>{
+    if(lang==='json'||lang==='env') return code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return code
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/(\/\/[^\n]*)/g,'<span class="cm">$1</span>')
+      .replace(/\b(const|let|var|function|async|await|require|module|exports|return|if|else|try|catch|new|this|class|extends|import|export|default|from|of|in|for|while|throw|true|false|null|undefined)\b/g,'<span class="kw">$1</span>')
+      .replace(/\b([A-Z][a-zA-Z]+)\b/g,'<span class="cls">$1</span>')
+      .replace(/('[^']*'|`[^`]*`)/g,'<span class="str">$1</span>')
+      .replace(/("[^"]*")/g,'<span class="str">$1</span>')
+      .replace(/\b(\d+)\b/g,'<span class="num">$1</span>');
+  };
+
+  const lines=active.content.split('\n');
+
+  return(
+    <div className="code-layout">
+      <div className="file-tree">
+        <div className="file-tree-title">📂 Project Files</div>
+        {Object.entries(folders).map(([fkey,ffiles])=>(
+          ffiles.length>0&&(
+            <div key={fkey} className="file-folder">
+              <div className="file-folder-name">{folderMeta[fkey].icon} <span style={{fontSize:11}}>{folderMeta[fkey].label}</span></div>
+              <div className="file-folder-children">
+                {ffiles.map(f=>(
+                  <div key={f.path} className={`file-item${active.path===f.path?' active':''}`} onClick={()=>setActive(f)}>
+                    <span className="file-icon">{f.icon}</span>
+                    <span>{f.path.split('/').pop()}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
+        ))}
+      </div>
+      <div className="code-panel">
+        <div className="code-header">
+          <span style={{fontSize:14}}>{active.icon}</span>
+          <span className="code-filepath"><span>{active.path}</span></span>
+          <span style={{fontSize:11,color:'var(--text3)',marginLeft:4}}>{lines.length} lines</span>
+          <button className="code-copy-btn" onClick={copy}>{copied?'✅ Copied!':'📋 Copy'}</button>
+          <button className="code-download-btn" onClick={download}>⬇ Download</button>
+        </div>
+        <div className="code-body">
+          <pre dangerouslySetInnerHTML={{__html:lines.map((l,i)=>`<span class="line-nums">${i+1}</span>${highlight(l,active.lang)}`).join('\n')}}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════ README VIEWER ═══════
+function ReadmePage(){
+  return(
+    <div style={{flex:1,overflowY:'auto'}}>
+    <div className="readme-page">
+      <h1>⚡ TaskFlow — Full-Stack Task Manager</h1>
+      <p>A modern, production-ready task management application with authentication, Kanban board, drag &amp; drop, dark mode, and a complete REST API.</p>
+
+      <div style={{display:'flex',flexWrap:'wrap',gap:6,margin:'12px 0 20px'}}>
+        {['React 18','Node.js','Express','MongoDB','JWT Auth','Mongoose','Multer'].map(t=><span key={t} className="readme-badge badge-purple">{t}</span>)}
+      </div>
+
+      <h2>🎯 Features</h2>
+      <h3>Frontend (taskflow-complete.html)</h3>
+      <ul>
+        <li>✅ <strong>User Authentication</strong> — Signup, Login, Logout with password validation</li>
+        <li>✅ <strong>Dashboard</strong> — Cards &amp; table view, stats, progress bar</li>
+        <li>✅ <strong>Kanban Board</strong> — Drag &amp; Drop between To Do / In Progress / Done</li>
+        <li>✅ <strong>Task CRUD</strong> — Create/edit/delete with priority, tags, due dates, color picker</li>
+        <li>✅ <strong>Search &amp; Filter</strong> — Real-time search, filter by status/priority, 3 sort modes</li>
+        <li>✅ <strong>Dark / Light Mode</strong> — Toggle with localStorage persistence</li>
+        <li>✅ <strong>Notifications</strong> — Deadline reminders + action toasts</li>
+        <li>✅ <strong>Activity Log</strong> — Full audit trail of all actions</li>
+        <li>✅ <strong>CSV Export</strong> — Download all tasks</li>
+        <li>✅ <strong>Mobile Responsive</strong> — Hamburger sidebar on small screens</li>
+      </ul>
+      <h3>Backend (REST API)</h3>
+      <ul>
+        <li>✅ <strong>JWT Authentication</strong> — Stateless, secure, 7-day expiry</li>
+        <li>✅ <strong>Password Hashing</strong> — bcryptjs with 12 salt rounds</li>
+        <li>✅ <strong>Full CRUD Tasks</strong> — With pagination, search, filters, bulk delete</li>
+        <li>✅ <strong>File Attachments</strong> — Upload files to tasks via multer</li>
+        <li>✅ <strong>Input Validation</strong> — Custom middleware on all routes</li>
+        <li>✅ <strong>Admin Routes</strong> — User management</li>
+        <li>✅ <strong>MongoDB Indexes</strong> — Full-text search + compound indexes</li>
+        <li>✅ <strong>MVC Architecture</strong> — Models / Routes / Middleware</li>
+      </ul>
+
+      <h2>🗂️ Folder Structure</h2>
+      <pre><code>{`taskflow/
+├── taskflow-complete.html  ← 📦 This file (frontend + code viewer)
+│
+└── server/                 ← Backend
+    ├── index.js            ← Express entry point
+    ├── seed.js             ← Sample data
+    ├── .env.example        ← Environment template
+    ├── package.json
+    ├── models/
+    │   ├── User.js         ← bcrypt, JWT
+    │   └── Task.js         ← Schema + indexes
+    ├── routes/
+    │   ├── auth.js         ← /api/auth/*
+    │   ├── tasks.js        ← /api/tasks/*
+    │   └── users.js        ← /api/users/*
+    └── middleware/
+        ├── auth.js         ← JWT protect + adminOnly
+        └── validate.js     ← Request validation`}</code></pre>
+
+      <h2>🚀 Quick Start</h2>
+      <h3>Option A — Standalone (No Backend)</h3>
+      <p>Just open <code>taskflow-complete.html</code> in any browser. All data stored in localStorage.</p>
+
+      <h3>Option B — Full Stack</h3>
+      <pre><code>{`# 1. Setup
+cp .env.example .env     # edit with your MONGO_URI
+npm install
+
+# 2. Seed sample data (optional)
+npm run seed
+
+# 3. Start server
+npm run dev              # http://localhost:5000`}</code></pre>
+
+      <h2>🌐 API Reference</h2>
+      <h3>Auth Endpoints</h3>
+      <table>
+        <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>POST</td><td>/api/auth/register</td><td>Create account</td></tr>
+          <tr><td>POST</td><td>/api/auth/login</td><td>Get JWT token</td></tr>
+          <tr><td>GET</td><td>/api/auth/me</td><td>Current user</td></tr>
+          <tr><td>POST</td><td>/api/auth/logout</td><td>Logout</td></tr>
+          <tr><td>PUT</td><td>/api/auth/change-password</td><td>Update password</td></tr>
+        </tbody>
+      </table>
+      <h3>Task Endpoints (require Bearer token)</h3>
+      <table>
+        <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>GET</td><td>/api/tasks</td><td>List tasks (filters + pagination)</td></tr>
+          <tr><td>POST</td><td>/api/tasks</td><td>Create task</td></tr>
+          <tr><td>GET</td><td>/api/tasks/:id</td><td>Get single task</td></tr>
+          <tr><td>PUT</td><td>/api/tasks/:id</td><td>Update task</td></tr>
+          <tr><td>PATCH</td><td>/api/tasks/:id/status</td><td>Update status only</td></tr>
+          <tr><td>DELETE</td><td>/api/tasks/:id</td><td>Delete task</td></tr>
+          <tr><td>DELETE</td><td>/api/tasks</td><td>Bulk delete (body: ids[])</td></tr>
+          <tr><td>POST</td><td>/api/tasks/:id/attach</td><td>Upload attachment</td></tr>
+        </tbody>
+      </table>
+
+      <h2>📦 Example Requests</h2>
+      <pre><code>{`# Register
+curl -X POST http://localhost:5000/api/auth/register \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Jane","email":"jane@test.com","password":"secret123"}'
+
+# Login
+curl -X POST http://localhost:5000/api/auth/login \\
+  -H "Content-Type: application/json" \\
+  -d '{"email":"jane@test.com","password":"secret123"}'
+
+# Create task
+curl -X POST http://localhost:5000/api/tasks \\
+  -H "Authorization: Bearer <TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{"title":"Build API","priority":"High","tags":["Backend"]}'
+
+# Get filtered tasks
+curl "http://localhost:5000/api/tasks?status=todo&priority=High&sortBy=dueDate" \\
+  -H "Authorization: Bearer <TOKEN>"`}</code></pre>
+
+      <h2>🔒 Security</h2>
+      <ul>
+        <li>Passwords hashed with bcrypt (12 salt rounds)</li>
+        <li>JWT tokens expire in 7 days (configurable)</li>
+        <li>Helmet.js adds security headers</li>
+        <li>All task routes scoped to authenticated user (no data leaks)</li>
+        <li>File upload type &amp; size validation</li>
+        <li><strong>Change JWT_SECRET in production!</strong></li>
+      </ul>
+
+      <h2>🛠️ Tech Stack</h2>
+      <table>
+        <thead><tr><th>Layer</th><th>Technology</th></tr></thead>
+        <tbody>
+          <tr><td>Frontend</td><td>React 18 (CDN), Vanilla CSS, DM Sans + DM Mono</td></tr>
+          <tr><td>Backend</td><td>Node.js 18+, Express 4</td></tr>
+          <tr><td>Database</td><td>MongoDB + Mongoose 8</td></tr>
+          <tr><td>Auth</td><td>jsonwebtoken + bcryptjs</td></tr>
+          <tr><td>Upload</td><td>multer (disk storage)</td></tr>
+          <tr><td>Security</td><td>helmet, cors, morgan</td></tr>
+        </tbody>
+      </table>
+      <p style={{marginTop:20,fontSize:12,color:'var(--text3)'}}>MIT License — Free to use, modify, and distribute.</p>
+    </div>
+    </div>
+  );
+}
+
+// ═══════ ADMIN PANEL ═══════
+function AdminPanel({currentUser,allUsers,setAllUsers,allTasks,setAllTasks}){
+  const [tab,setTab]=useState('overview');
+  const [search,setSearch]=useState('');
+  const [filterStatus,setFilterStatus]=useState('all');
+  const [filterUser,setFilterUser]=useState('all');
+  const [confirm,setConfirm]=useState(null); // {type,id,name}
+  const notif=useNotif();
+
+  if(currentUser.role!=='admin'){
+    return(
+      <div className="access-denied">
+        <div className="access-denied-icon">🔐</div>
+        <div className="access-denied-title">Admin Access Required</div>
+        <div className="access-denied-sub">You don't have permission to view this page.<br/>Ask an admin to promote your account.</div>
+        <div style={{fontSize:12,color:'var(--text3)',background:'var(--bg3)',padding:'8px 16px',borderRadius:8,fontFamily:'DM Mono,monospace'}}>
+          Your role: <span style={{color:'var(--accent)'}}>{currentUser.role}</span>
+        </div>
+      </div>
+    );
+  }
+
+  // ── computed stats ──
+  const users=allUsers;
+  const tasks=allTasks;
+  const totalUsers=users.length;
+  const adminCount=users.filter(u=>u.role==='admin').length;
+  const totalTasks=tasks.length;
+  const doneTasks=tasks.filter(t=>t.status==='done').length;
+  const inprogTasks=tasks.filter(t=>t.status==='inprogress').length;
+  const todoTasks=tasks.filter(t=>t.status==='todo').length;
+  const highPrio=tasks.filter(t=>t.priority==='High').length;
+  const overdueTasks=tasks.filter(t=>t.dueDate&&t.status!=='done'&&new Date(t.dueDate)<new Date()).length;
+
+  // tasks per user
+  const tasksPerUser=users.map(u=>({...u,taskCount:tasks.filter(t=>t.userId===u.id||t.user===u.id).length}));
+
+  // filtered tasks for "All Tasks" tab
+  const filteredTasks=tasks
+    .filter(t=>filterStatus==='all'||t.status===filterStatus)
+    .filter(t=>filterUser==='all'||t.userId===filterUser||t.user===filterUser)
+    .filter(t=>t.title.toLowerCase().includes(search.toLowerCase()));
+
+  const deleteUser=id=>{
+    setAllUsers(p=>p.filter(u=>u.id!==id));
+    setAllTasks(p=>p.filter(t=>t.userId!==id&&t.user!==id));
+    store.set('tf_users',allUsers.filter(u=>u.id!==id));
+    notif('User deleted','User and their tasks removed.','error');
+    setConfirm(null);
+  };
+
+  const promoteUser=id=>{
+    setAllUsers(p=>p.map(u=>u.id===id?{...u,role:u.role==='admin'?'user':'admin'}:u));
+    store.set('tf_users',allUsers.map(u=>u.id===id?{...u,role:u.role==='admin'?'user':'admin'}:u));
+    const u=allUsers.find(u=>u.id===id);
+    notif('Role updated',`${u?.name} is now ${u?.role==='admin'?'User':'Admin'}`,'info');
+  };
+
+  const deleteTask=id=>{
+    setAllTasks(p=>p.filter(t=>t.id!==id));
+    store.set('tf_tasks',allTasks.filter(t=>t.id!==id));
+    notif('Task deleted','','error');
+    setConfirm(null);
+  };
+
+  const exportAll=()=>{
+    const rows=['User,Title,Priority,Status,Due Date,Tags',
+      ...tasks.map(t=>{
+        const u=users.find(u=>u.id===t.userId||u.id===t.user);
+        return `"${u?.name||'?'}","${t.title}",${t.priority},${t.status},"${t.dueDate||''}","${(t.tags||[]).join(';')}"`;
+      })
+    ].join('\n');
+    const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows);a.download='taskflow-admin-export.csv';a.click();
+    notif('Exported!',`${tasks.length} tasks exported as CSV`,'success');
+  };
+
+  const STATUS_META_LOCAL={todo:{label:'To Do',dot:'#9090a8'},inprogress:{label:'In Progress',dot:'#60a5fa'},done:{label:'Done',dot:'#22d3a0'}};
+  const avatarColors=['#7c6dfa','#22d3a0','#f56565','#f5c542','#60a5fa','#fb923c','#a855f7','#ec4899'];
+
+  return(
+    <div className="admin-wrap">
+      {/* confirm modal */}
+      {confirm&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setConfirm(null)}>
+          <div className="confirm-modal">
+            <div className="confirm-icon">{confirm.type==='user'?'👤':'📋'}</div>
+            <div className="confirm-title">Delete {confirm.type==='user'?'User':'Task'}?</div>
+            <div className="confirm-msg">
+              {confirm.type==='user'
+                ?<>Are you sure you want to delete <strong>{confirm.name}</strong>? All their tasks will also be removed.</>
+                :(<>Are you sure you want to delete <strong>"{confirm.name}"</strong>?</>)}
+            </div>
+            <div className="confirm-actions">
+              <button className="btn-secondary" onClick={()=>setConfirm(null)}>Cancel</button>
+              <button className="btn-danger" onClick={()=>confirm.type==='user'?deleteUser(confirm.id):deleteTask(confirm.id)}>
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="admin-header">
+        <div className="admin-header-title">
+          🛡️ Admin Panel
+          <span className="admin-badge">🔴 ADMIN</span>
+        </div>
+        <div className="admin-sub">Full system control — manage users, tasks, and monitor activity</div>
+      </div>
+
+      <div className="admin-content">
+        {/* tabs */}
+        <div className="admin-tabs">
+          {[['overview','📊 Overview'],['users','👥 Users'],['tasks','📋 All Tasks'],['system','⚙️ System']].map(([v,l])=>(
+            <button key={v} className={`admin-tab${tab===v?' active':''}`} onClick={()=>setTab(v)}>{l}</button>
+          ))}
+        </div>
+
+        {/* ── OVERVIEW TAB ── */}
+        {tab==='overview'&&(
+          <>
+            {/* Stats */}
+            <div className="admin-stats">
+              {[
+                {icon:'👥',num:totalUsers,label:'Total Users',color:'#7c6dfa',change:`+${adminCount} admins`},
+                {icon:'📋',num:totalTasks,label:'Total Tasks',color:'#60a5fa',change:`Across all users`},
+                {icon:'✅',num:doneTasks,label:'Completed',color:'#22d3a0',change:`${totalTasks?Math.round(doneTasks/totalTasks*100):0}% completion rate`},
+                {icon:'⏳',num:inprogTasks,label:'In Progress',color:'#f5c542',change:`${todoTasks} in queue`},
+                {icon:'⚠️',num:overdueTasks,label:'Overdue',color:'#f56565',change:`Needs attention`,cls:'down'},
+                {icon:'🔥',num:highPrio,label:'High Priority',color:'#fb923c',change:`Urgent tasks`},
+              ].map(s=>(
+                <div key={s.label} className="admin-stat">
+                  <div className="admin-stat-glow" style={{background:s.color}}/>
+                  <div className="admin-stat-icon">{s.icon}</div>
+                  <div className="admin-stat-num" style={{color:s.color}}>{s.num}</div>
+                  <div className="admin-stat-label">{s.label}</div>
+                  <div className={`admin-stat-change ${s.cls||'up'}`}>{s.change}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Charts */}
+            <div className="charts-grid">
+              <div className="chart-card">
+                <div className="chart-title">📊 Tasks by Priority</div>
+                <div className="bar-chart">
+                  {[['High',highPrio,'#f56565'],['Medium',tasks.filter(t=>t.priority==='Medium').length,'#f5c542'],['Low',tasks.filter(t=>t.priority==='Low').length,'#22d3a0']].map(([l,v,c])=>(
+                    <div key={l} className="bar-row">
+                      <div className="bar-label">{l}</div>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{width:totalTasks?`${Math.max(v/totalTasks*100,4)}%`:'4%',background:c}}>
+                          <span className="bar-val">{v}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="chart-card">
+                <div className="chart-title">🗂️ Tasks by Status</div>
+                <div className="bar-chart">
+                  {[['To Do',todoTasks,'#9090a8'],['In Progress',inprogTasks,'#60a5fa'],['Done',doneTasks,'#22d3a0']].map(([l,v,c])=>(
+                    <div key={l} className="bar-row">
+                      <div className="bar-label" style={{fontSize:11}}>{l}</div>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{width:totalTasks?`${Math.max(v/totalTasks*100,4)}%`:'4%',background:c}}>
+                          <span className="bar-val">{v}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="chart-card">
+                <div className="chart-title">👥 Tasks per User</div>
+                <div className="bar-chart">
+                  {tasksPerUser.slice(0,5).map((u,i)=>(
+                    <div key={u.id} className="bar-row">
+                      <div className="bar-label" style={{fontSize:11,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{u.name.split(' ')[0]}</div>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{width:totalTasks?`${Math.max(u.taskCount/totalTasks*100,4)}%`:'4%',background:avatarColors[i%avatarColors.length]}}>
+                          <span className="bar-val">{u.taskCount}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {tasksPerUser.length===0&&<div style={{color:'var(--text3)',fontSize:12,padding:'10px 0'}}>No users yet</div>}
+                </div>
+              </div>
+              <div className="chart-card">
+                <div className="chart-title">🏷️ Top Tags</div>
+                <div className="bar-chart">
+                  {(()=>{
+                    const tagMap={};
+                    tasks.forEach(t=>(t.tags||[]).forEach(tag=>{ tagMap[tag]=(tagMap[tag]||0)+1; }));
+                    return Object.entries(tagMap).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([tag,count],i)=>(
+                      <div key={tag} className="bar-row">
+                        <div className="bar-label" style={{fontSize:11}}>{tag}</div>
+                        <div className="bar-track">
+                          <div className="bar-fill" style={{width:`${Math.max(count/totalTasks*100,4)}%`,background:avatarColors[(i+2)%avatarColors.length]}}>
+                            <span className="bar-val">{count}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ));
+                  })()}
+                  {tasks.every(t=>!t.tags?.length)&&<div style={{color:'var(--text3)',fontSize:12,padding:'10px 0'}}>No tags yet</div>}
+                </div>
+              </div>
+            </div>
+
+            {/* Recent users */}
+            <div className="admin-section">
+              <div className="admin-section-title"><span>👥 Recent Users</span><button className="admin-btn" onClick={()=>setTab('users')}>View All →</button></div>
+              <div className="admin-table">
+                <div className="admin-table-header">
+                  <div className="admin-th"/>
+                  <div className="admin-th">Name / Email</div>
+                  <div className="admin-th">Role</div>
+                  <div className="admin-th">Tasks</div>
+                  <div className="admin-th">Joined</div>
+                  <div className="admin-th">Status</div>
+                  <div className="admin-th">Actions</div>
+                </div>
+                {users.slice(0,5).map((u,i)=>(
+                  <div key={u.id} className="admin-row">
+                    <div className="admin-td"><div className="admin-avatar" style={{background:avatarColors[i%avatarColors.length]}}>{u.name?u.name[0].toUpperCase():'?'}</div></div>
+                    <div className="admin-td"><div style={{fontWeight:600,fontSize:13}}>{u.name}</div><div style={{fontSize:11,color:'var(--text2)'}}>{u.email}</div></div>
+                    <div className="admin-td"><span className={`admin-role-badge ${u.role==='admin'?'role-admin':'role-user'}`}>{u.role==='admin'?'🛡️ Admin':'👤 User'}</span></div>
+                    <div className="admin-td" style={{fontWeight:600,color:'var(--accent)'}}>{tasks.filter(t=>t.userId===u.id||t.user===u.id).length}</div>
+                    <div className="admin-td" style={{fontSize:11,color:'var(--text2)',fontFamily:'DM Mono,monospace'}}>{u.createdAt?new Date(u.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'}):'—'}</div>
+                    <div className="admin-td"><span style={{fontSize:11,background:'var(--green-bg)',color:'var(--green)',padding:'2px 7px',borderRadius:20,fontWeight:600}}>● Active</span></div>
+                    <div className="admin-td">
+                      <div className="admin-actions-row">
+                        <button className="admin-btn promote" onClick={()=>promoteUser(u.id)}>{u.role==='admin'?'Demote':'Promote'}</button>
+                        {u.id!==currentUser.id&&<button className="admin-btn danger" onClick={()=>setConfirm({type:'user',id:u.id,name:u.name})}>Delete</button>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {users.length===0&&<div className="empty-state" style={{padding:30}}><div className="empty-icon">👥</div><div className="empty-title">No users yet</div></div>}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ── USERS TAB ── */}
+        {tab==='users'&&(
+          <div className="admin-section">
+            <div className="admin-section-title">
+              <span>👥 All Users <span style={{color:'var(--text3)',fontWeight:400}}>({users.length})</span></span>
+              <button className="admin-btn success" onClick={()=>{
+                const csv=['Name,Email,Role,Tasks,Joined',...users.map(u=>`"${u.name}","${u.email}",${u.role},${tasks.filter(t=>t.userId===u.id).length},"${u.createdAt||''}"`)].join('\n');
+                const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='users.csv';a.click();
+              }}>📥 Export CSV</button>
+            </div>
+            <div className="admin-table">
+              <div className="admin-table-header">
+                <div className="admin-th"/>
+                <div className="admin-th">Name / Email</div>
+                <div className="admin-th">Role</div>
+                <div className="admin-th">Tasks</div>
+                <div className="admin-th">Joined</div>
+                <div className="admin-th">Status</div>
+                <div className="admin-th">Actions</div>
+              </div>
+              {users.map((u,i)=>(
+                <div key={u.id} className="admin-row">
+                  <div className="admin-td"><div className="admin-avatar" style={{background:avatarColors[i%avatarColors.length]}}>{u.name?u.name[0].toUpperCase():'?'}</div></div>
+                  <div className="admin-td"><div style={{fontWeight:600,fontSize:13}}>{u.name}{u.id===currentUser.id&&<span style={{fontSize:10,marginLeft:5,background:'var(--accent-glow)',color:'var(--accent)',padding:'1px 6px',borderRadius:20}}>You</span>}</div><div style={{fontSize:11,color:'var(--text2)'}}>{u.email}</div></div>
+                  <div className="admin-td"><span className={`admin-role-badge ${u.role==='admin'?'role-admin':'role-user'}`}>{u.role==='admin'?'🛡️ Admin':'👤 User'}</span></div>
+                  <div className="admin-td" style={{fontWeight:600,color:'var(--accent)'}}>{tasks.filter(t=>t.userId===u.id||t.user===u.id).length}</div>
+                  <div className="admin-td" style={{fontSize:11,color:'var(--text2)',fontFamily:'DM Mono,monospace'}}>{u.createdAt?new Date(u.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'}):'—'}</div>
+                  <div className="admin-td"><span style={{fontSize:11,background:'var(--green-bg)',color:'var(--green)',padding:'2px 7px',borderRadius:20,fontWeight:600}}>● Active</span></div>
+                  <div className="admin-td">
+                    <div className="admin-actions-row">
+                      <button className="admin-btn promote" onClick={()=>promoteUser(u.id)} title={u.role==='admin'?'Demote to User':'Promote to Admin'}>{u.role==='admin'?'⬇ Demote':'⬆ Promote'}</button>
+                      {u.id!==currentUser.id&&<button className="admin-btn danger" onClick={()=>setConfirm({type:'user',id:u.id,name:u.name})}>🗑️</button>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {users.length===0&&<div className="empty-state" style={{padding:40}}><div className="empty-icon">👥</div><div className="empty-title">No users found</div></div>}
+            </div>
+          </div>
+        )}
+
+        {/* ── ALL TASKS TAB ── */}
+        {tab==='tasks'&&(
+          <div className="admin-section">
+            <div className="admin-section-title">
+              <span>📋 All Tasks <span style={{color:'var(--text3)',fontWeight:400}}>({filteredTasks.length}/{totalTasks})</span></span>
+              <button className="admin-btn success" onClick={exportAll}>📥 Export All CSV</button>
+            </div>
+            <div className="all-tasks-filters">
+              <input className="admin-search" placeholder="🔍 Search tasks..." value={search} onChange={e=>setSearch(e.target.value)}/>
+              <select className="admin-filter-select" value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}>
+                <option value="all">All Status</option>
+                <option value="todo">To Do</option>
+                <option value="inprogress">In Progress</option>
+                <option value="done">Done</option>
+              </select>
+              <select className="admin-filter-select" value={filterUser} onChange={e=>setFilterUser(e.target.value)}>
+                <option value="all">All Users</option>
+                {users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+            </div>
+            <div className="admin-table">
+              <div style={{display:'grid',gridTemplateColumns:'1fr 100px 90px 85px 100px 70px',background:'var(--bg3)',borderBottom:'1px solid var(--border)',padding:'0 14px'}}>
+                {['Task','User','Priority','Status','Due Date','Actions'].map(h=><div key={h} className="admin-th">{h}</div>)}
+              </div>
+              {filteredTasks.map(t=>{
+                const owner=users.find(u=>u.id===t.userId||u.id===t.user);
+                const ov=t.dueDate&&t.status!=='done'&&new Date(t.dueDate)<new Date();
+                return(
+                  <div key={t.id} style={{display:'grid',gridTemplateColumns:'1fr 100px 90px 85px 100px 70px',padding:'0 14px',borderBottom:'1px solid var(--border)',alignItems:'center',transition:'background .15s'}}
+                    onMouseEnter={e=>e.currentTarget.style.background='var(--bg3)'} onMouseLeave={e=>e.currentTarget.style.background=''}>
+                    <div className="td">
+                      <div style={{fontWeight:600,fontSize:13,display:'flex',alignItems:'center',gap:6}}>
+                        <div style={{width:3,height:14,background:t.color||'var(--accent)',borderRadius:2,flexShrink:0}}/>
+                        <span style={{textDecoration:t.status==='done'?'line-through':'',color:t.status==='done'?'var(--text2)':''}}>{t.title}</span>
+                      </div>
+                      {t.tags?.length>0&&<div style={{marginTop:3}}>{t.tags.slice(0,3).map(g=><span key={g} className="badge badge-tag" style={{marginRight:2,fontSize:10}}>#{g}</span>)}</div>}
+                    </div>
+                    <div className="td"><div style={{fontSize:12,fontWeight:500,color:'var(--text2)'}}>{owner?.name||'Unknown'}</div></div>
+                    <div className="td"><span className={`badge badge-priority-${(t.priority||'medium').toLowerCase()}`}>{t.priority}</span></div>
+                    <div className="td"><span className={`task-status-badge status-${t.status}`}>{STATUS_META_LOCAL[t.status]?.label}</span></div>
+                    <div className="td" style={{fontSize:11,color:ov?'var(--red)':'var(--text2)',fontFamily:'DM Mono,monospace'}}>{t.dueDate?new Date(t.dueDate).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}):'—'}{ov&&' ⚠'}</div>
+                    <div className="td"><button className="admin-btn danger" onClick={()=>setConfirm({type:'task',id:t.id,name:t.title})}>🗑️</button></div>
+                  </div>
+                );
+              })}
+              {filteredTasks.length===0&&<div className="empty-state" style={{padding:40}}><div className="empty-icon">📭</div><div className="empty-title">No tasks found</div></div>}
+            </div>
+          </div>
+        )}
+
+        {/* ── SYSTEM TAB ── */}
+        {tab==='system'&&(
+          <>
+            <div className="system-grid">
+              <div className="system-card">
+                <div className="system-title">🖥️ Application Info</div>
+                {[['App Name','TaskFlow v1.0.0'],['Environment','Development'],['Frontend','React 18 (CDN)'],['Storage','localStorage'],['Auth','JWT / localStorage'],['Status','🟢 Running']].map(([k,v])=>(
+                  <div key={k} className="system-row"><span className="system-key">{k}</span><span className={`system-val${k==='Status'?' ok':''}`}>{v}</span></div>
+                ))}
+              </div>
+              <div className="system-card">
+                <div className="system-title">📦 Backend Stack</div>
+                {[['Runtime','Node.js ≥18'],['Framework','Express 4.18'],['Database','MongoDB + Mongoose'],['ODM','Mongoose 8.0'],['Password','bcryptjs (12 rounds)'],['Token Expiry','7 days']].map(([k,v])=>(
+                  <div key={k} className="system-row"><span className="system-key">{k}</span><span className="system-val">{v}</span></div>
+                ))}
+              </div>
+              <div className="system-card">
+                <div className="system-title">📊 Database Stats</div>
+                {[['Total Users',totalUsers],['Total Tasks',totalTasks],['Completed Tasks',doneTasks],['Overdue Tasks',overdueTasks],['High Priority',highPrio],['Tags Used',(()=>{const s=new Set();tasks.forEach(t=>(t.tags||[]).forEach(g=>s.add(g)));return s.size;})()]].map(([k,v])=>(
+                  <div key={k} className="system-row"><span className="system-key">{k}</span><span className="system-val" style={{color:'var(--accent)'}}>{v}</span></div>
+                ))}
+              </div>
+              <div className="system-card">
+                <div className="system-title">🔒 Security</div>
+                {[['Password Hashing','bcrypt ✅'],['JWT Auth','Enabled ✅'],['Input Validation','Middleware ✅'],['CORS','Configured ✅'],['Helmet.js','Enabled ✅'],['Rate Limiting','Recommended ⚠️']].map(([k,v])=>(
+                  <div key={k} className="system-row"><span className="system-key">{k}</span><span className={`system-val${v.includes('✅')?' ok':v.includes('⚠')?' warn':''}`}>{v}</span></div>
+                ))}
+              </div>
+            </div>
+            <div style={{marginTop:16,display:'flex',gap:10,flexWrap:'wrap'}}>
+              <button className="admin-btn success" style={{padding:'10px 18px',fontSize:13}} onClick={exportAll}>📥 Export All Tasks (CSV)</button>
+              <button className="admin-btn danger" style={{padding:'10px 18px',fontSize:13}} onClick={()=>{
+                if(window.confirm('⚠️ Clear ALL data? This cannot be undone!')){
+                  localStorage.clear();window.location.reload();
+                }
+              }}>🗑️ Clear All Data</button>
+              <button className="admin-btn" style={{padding:'10px 18px',fontSize:13}} onClick={()=>{
+                const data={users,tasks,exportedAt:new Date().toISOString()};
+                const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data,null,2));a.download='taskflow-backup.json';a.click();
+                notif('Backup downloaded!','JSON backup saved.','success');
+              }}>💾 Backup (JSON)</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════ MAIN APP ═══════
+function TaskApp(){
+  const [user,setUser]=useState(()=>store.get('tf_session'));
+  const [tasks,setTasks]=useState(()=>store.get('tf_tasks')||SAMPLE_TASKS);
+  const [activity,setActivity]=useState(()=>store.get('tf_activity')||[
+    {id:uid(),icon:'✅',text:<>Completed <strong>User research interviews</strong></>,time:'2h ago',color:'#22d3a0'},
+    {id:uid(),icon:'➕',text:<>Created <strong>Database optimization</strong></>,time:'5h ago',color:'#7c6dfa'},
+    {id:uid(),icon:'✏️',text:<>Updated <strong>Design landing page</strong></>,time:'Yesterday',color:'#60a5fa'},
+  ]);
+  const [allUsers,setAllUsers]=useState(()=>store.get('tf_users')||[]);
+  const [appPage,setAppPage]=useState('dashboard');
+  const [modal,setModal]=useState(null);
+  const [sidebarOpen,setSidebarOpen]=useState(false);
+  const notif=useNotif();
+
+  // keep allUsers in sync with tf_users store
+  useEffect(()=>{ setAllUsers(store.get('tf_users')||[]); },[]);
+
+  useEffect(()=>{store.set('tf_tasks',tasks);},[tasks]);
+
+  useEffect(()=>{
+    if(!user) return;
+    const soon=tasks.filter(t=>{ if(t.status==='done'||!t.dueDate) return false; const d=(new Date(t.dueDate)-new Date())/86400000; return d>=0&&d<=1; });
+    if(soon.length>0) setTimeout(()=>notif('⏰ Deadline soon!',`${soon.length} task(s) due in 24h`,'warning'),1200);
+  },[user]);
+
+  const addActivity=(text,icon='📝',color='#7c6dfa')=>{
+    const e={id:uid(),icon,text,time:'Just now',color};
+    setActivity(p=>[e,...p].slice(0,20));
+  };
+
+  const login=u=>{
+    // first registered user auto-gets admin
+    const users=store.get('tf_users')||[];
+    if(users.length===1&&users[0].id===u.id&&u.role!=='admin'){
+      const updated={...u,role:'admin'};
+      store.set('tf_users',[updated]);
+      store.set('tf_session',updated);
+      u=updated;
+    }
+    setUser(u);
+    setAllUsers(store.get('tf_users')||[]);
+    if(!store.get('tf_tasks')) setTasks(SAMPLE_TASKS);
+  };
+  const logout=()=>{store.set('tf_session',null);setUser(null);};
+
+  const saveTask=form=>{
+    if(form.id){ setTasks(p=>p.map(t=>t.id===form.id?{...t,...form}:t)); addActivity(<>Updated <strong>{form.title}</strong></>,'✏️','#60a5fa'); }
+    else { const t={...form,id:uid(),createdAt:now(),completedAt:null}; setTasks(p=>[t,...p]); addActivity(<>Created <strong>{form.title}</strong></>,'➕','#7c6dfa'); }
+  };
+  const deleteTask=id=>{ const t=tasks.find(t=>t.id===id); setTasks(p=>p.filter(t=>t.id!==id)); addActivity(<>Deleted <strong>{t?.title}</strong></>,'🗑️','#f56565'); notif('Task deleted',t?.title,'error'); };
+  const toggleTask=id=>{ setTasks(p=>p.map(t=>{ if(t.id!==id) return t; const d=t.status!=='done'; if(d) addActivity(<>Completed <strong>{t.title}</strong></>,'✅','#22d3a0'); return{...t,status:d?'done':'todo',completedAt:d?now():null}; })); };
+  const changeStatus=(id,status)=>setTasks(p=>p.map(t=>t.id===id?{...t,status,completedAt:status==='done'?now():null}:t));
+
+  if(!user) return <AuthPage onLogin={login}/>;
+
+  const pending=tasks.filter(t=>t.status!=='done').length;
+  const isAdmin=user.role==='admin';
+  const pageTitles={dashboard:'Dashboard',kanban:'Kanban Board',profile:'Profile',admin:'Admin Panel'};
+  return(
+    <div className="app-layout">
+      {sidebarOpen&&<div className="sidebar-overlay show" onClick={()=>setSidebarOpen(false)}/>}
+      <div className={`sidebar${sidebarOpen?' open':''}`}>
+        <div className="sidebar-header"><div className="sidebar-logo"><div className="sidebar-logo-icon">⚡</div><div className="sidebar-logo-text">Task<span>Flow</span></div></div></div>
+        <div className="sidebar-nav">
+          <div className="nav-section-label">Menu</div>
+          {[{id:'dashboard',icon:'📊',label:'Dashboard',badge:pending},{id:'kanban',icon:'🗂️',label:'Kanban'},{id:'profile',icon:'👤',label:'Profile'}].map(n=>(
+            <div key={n.id} className={`nav-item${appPage===n.id?' active':''}`} onClick={()=>{setAppPage(n.id);setSidebarOpen(false);}}>
+              <span className="nav-icon">{n.icon}</span>{n.label}{n.badge>0&&<span className="nav-badge">{n.badge}</span>}
+            </div>
+          ))}
+          {isAdmin&&<>
+            <div className="nav-section-label">Admin</div>
+            <div className={`nav-item${appPage==='admin'?' active':''}`} onClick={()=>{setAppPage('admin');setSidebarOpen(false);}}>
+              <span className="nav-icon">🛡️</span>Admin Panel
+              <span style={{marginLeft:'auto',fontSize:10,background:'var(--red-bg)',color:'var(--red)',padding:'1px 6px',borderRadius:20,fontWeight:700}}>ADMIN</span>
+            </div>
+          </>}
+          <div className="nav-section-label">Actions</div>
+          <div className="nav-item" onClick={()=>setModal('new')}><span className="nav-icon">➕</span>New Task</div>
+        </div>
+        <div className="sidebar-footer">
+          <div className="user-info" onClick={()=>{setAppPage('profile');setSidebarOpen(false);}}>
+            <div className="user-avatar">{initials(user.name)}</div>
+            <div>
+              <div className="user-name">{user.name}{isAdmin&&<span style={{fontSize:9,marginLeft:4,background:'var(--red-bg)',color:'var(--red)',padding:'1px 5px',borderRadius:20,fontWeight:700}}>ADMIN</span>}</div>
+              <div className="user-role">{isAdmin?'Administrator':'Personal Workspace'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="main">
+        <div className="topbar">
+          <button className="hamburger" onClick={()=>setSidebarOpen(p=>!p)}>☰</button>
+          <div className="topbar-title">{pageTitles[appPage]||'Dashboard'}</div>
+          <div className="topbar-actions">
+            {appPage!=='admin'&&<button className="add-task-btn" onClick={()=>setModal('new')}>＋ New Task</button>}
+          </div>
+        </div>
+        {appPage==='dashboard'&&<Dashboard tasks={tasks} onEdit={t=>setModal(t)} onDelete={deleteTask} onToggle={toggleTask}/>}
+        {appPage==='kanban'&&<KanbanBoard tasks={tasks} onEdit={t=>setModal(t)} onDelete={deleteTask} onStatusChange={changeStatus}/>}
+        {appPage==='profile'&&<ProfilePage user={user} tasks={tasks} activity={activity} onLogout={logout}/>}
+        {appPage==='admin'&&<AdminPanel currentUser={user} allUsers={allUsers} setAllUsers={setAllUsers} allTasks={tasks} setAllTasks={setTasks}/>}
+      </div>
+      {modal&&<TaskModal task={modal==='new'?null:modal} onClose={()=>setModal(null)} onSave={saveTask} onDelete={deleteTask}/>}
+    </div>
+  );
+}
+
+// ═══════ ROOT ═══════
+function Root(){
+  const [tab,setTab]=useState('app');
+  const [theme,setTheme]=useState(()=>localStorage.getItem('tf_theme')||'dark');
+
+  useEffect(()=>{ document.documentElement.setAttribute('data-theme',theme); localStorage.setItem('tf_theme',theme); },[theme]);
+
+  const tabs=[
+    {id:'app',    icon:'⚡', label:'Live App'},
+    {id:'code',   icon:'💻', label:'Source Code'},
+    {id:'readme', icon:'📖', label:'README / Docs'},
+  ];
+
+  return(
+    <NotifProvider>
+      <nav className="top-nav">
+        <div className="top-nav-logo">
+          <div className="top-nav-logo-icon">⚡</div>
+          <div className="top-nav-logo-text">Task<span>Flow</span></div>
+        </div>
+        <div className="top-nav-tabs">
+          {tabs.map(t=>(
+            <button key={t.id} className={`top-nav-tab${tab===t.id?' active':''}`} onClick={()=>setTab(t.id)}>
+              <span className="tab-icon">{t.icon}</span>
+              <span className="tab-label">{t.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="top-nav-right">
+          <button className="icon-btn" title="Toggle theme" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>
+            {theme==='dark'?'☀️':'🌙'}
+          </button>
+        </div>
+      </nav>
+
+      <div className={`page${tab==='app'?' active':''}`} id="page-app">
+        <TaskApp/>
+      </div>
+      <div className={`page${tab==='code'?' active':''}`} id="page-code">
+        <CodeViewer/>
+      </div>
+      <div className={`page${tab==='readme'?' active':''}`} id="page-readme">
+        <ReadmePage/>
+      </div>
+    </NotifProvider>
+  );
+}
+
+ReactDOM.render(<Root/>, document.getElementById('root'));
+</script>
+</body>
+</html>
